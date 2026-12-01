@@ -19,7 +19,6 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   AlsoUpdateOnSheet,
-  ImportFromAction,
   MobileImportBanner,
   MobileImportedOn,
   withUpdateDot,
@@ -250,7 +249,6 @@ export function MobileRolesPanel(props: {
       {rolesQuery.error ? <Text className="text-sm text-red-500">{rolesQuery.error}</Text> : null}
       {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
       <View className="flex-row flex-wrap gap-2">
-        <ImportFromAction environmentId={environmentId} />
         <Action label={gt("New role")} selected={roleId === null} onPress={() => setRoleId(null)} />
         {roles.map((item) => (
           <Action

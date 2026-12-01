@@ -26,15 +26,21 @@ import { environmentProjects } from "../../state/projects";
 import { rolesEnvironment } from "../../state/roles";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 
 /**
- * Every bot, then every project manager, each with a pin that keeps it in the thread list's
- * switcher. A row opens its thread; an unpinned bot picked here stays the active one.
+ * The picked machines' bots, then their project managers, each with a pin that keeps it in the
+ * thread list's switcher. A row opens its thread; an unpinned bot picked here stays the active one.
  */
 export function SettingsBotsRouteScreen() {
   const insets = useSafeAreaInsets();
+  const environmentMenu = useSettingsEnvironmentMenu({ projects: false });
+  const { selectedIds } = useSettingsEnvironmentFilter();
+  const onPickedMachine = (environmentId: EnvironmentId) =>
+    selectedIds === null || selectedIds.has(environmentId);
   const navigation = useNavigation();
   const activeBot = useActiveBot();
   const botList = useBotList();
@@ -61,6 +67,7 @@ export function SettingsBotsRouteScreen() {
   const managers = projects
     .filter(
       (project) =>
+        onPickedMachine(project.environmentId) &&
         !project.isScratch &&
         !project.isBotHome &&
         // A copy whose manager lives on another machine is listed there.
@@ -114,21 +121,25 @@ export function SettingsBotsRouteScreen() {
     else Alert.alert(`Could not open ${bot.name}`, Cause.pretty(result.cause));
   };
 
+  const bots = botList.bots.filter((bot) =>
+    bot.members.some((member) => onPickedMachine(member.environmentId)),
+  );
+
   return (
-    <SettingsScreen title="Bots">
+    <SettingsScreen title="Bots" menus={[environmentMenu]}>
       <ScreenScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
-        {botList.bots.length === 0 ? (
+        {bots.length === 0 ? (
           <Text className="text-foreground-muted">
             No bots yet. Add one in Bosun on your computer.
           </Text>
         ) : (
           <SettingsSection title="Bots">
-            {botList.bots.map((bot) => {
+            {bots.map((bot) => {
               const pinned = pending.get(bot.key) ?? bot.pinned;
               const home = bot.members[0]!.environmentId;
               const online = botList.online.has(home);

@@ -1,8 +1,12 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Crew settings became Roles; keep old links working.
+import { libraryRedirect } from "../components/library/librarySearch";
+
+// Crew settings became the Roles section of Workflows and roles; keep old links working.
 export const Route = createFileRoute("/_chat/settings/crew")({
-  beforeLoad: () => {
-    throw redirect({ to: "/settings/roles", search: {}, replace: true });
+  beforeLoad: ({ location }) => {
+    throw redirect(
+      libraryRedirect({ ...(location.search as Record<string, unknown>), kind: "role" }),
+    );
   },
 });

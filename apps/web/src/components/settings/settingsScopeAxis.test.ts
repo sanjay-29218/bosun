@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
+  machineOnlySearch,
   selectEnvironmentAxis,
   selectProjectAxis,
   settingsScopeCheckoutChoices,
@@ -18,6 +19,13 @@ const group = (...memberProjects: SidebarProjectSnapshot["memberProjects"]) =>
   ({ memberProjects }) as SidebarProjectSnapshot;
 
 describe("settings scope axes", () => {
+  it("keeps only the machine on pages without a project axis", () => {
+    expect(machineOnlySearch({ project: "app", machine: "studio", checkout: "app@1" })).toEqual({
+      machine: "studio",
+    });
+    expect(machineOnlySearch({ project: "app" })).toEqual({});
+  });
+
   it("drops a checkout narrowing from older links when either axis changes", () => {
     const checkout = { project: "app", checkout: "app@first", machine: "first" };
     expect(selectEnvironmentAxis(checkout, "second")).toEqual({

@@ -3,117 +3,85 @@ import {
   libraryRoleEntries,
   libraryWorkflowEntries,
   roleAvailabilityNote,
+  type EnvironmentLibrary,
   type LibraryRoleEntry,
   type LibraryWorkflowEntry,
 } from "@t3tools/client-runtime/state/library";
 import { useAtomValue } from "@effect/atom-react";
-import { type EnvironmentId, libraryImportState, type WorkflowConfig } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { libraryImportState, type WorkflowConfig } from "@t3tools/contracts";
+import { msg, T, useGT, useMessages } from "gt-react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { memo, useState } from "react";
 
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
-import { loadedLibraries, useLibraryByEnvironment } from "../../state/library";
-import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../../state/environments";
 import { rolesEnvironment } from "../../state/roles";
 import { SettingsSection } from "../settings/settingsLayout";
-import { ROLES_SETTINGS_PATH, WORKFLOWS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
+import { WORKFLOWS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { useSaveRole } from "./RoleEditor";
 
-/** Settings → Workflows' or Roles' list: every shown environment's workflows or roles. */
-export function LibraryList({ kind }: { readonly kind: "workflow" | "role" }) {
+/**
+ * Settings → Workflows and roles' list for one machine: its workflows, then its roles, each
+ * section with its own New action.
+ */
+export function LibraryList({
+  library,
+  onNew,
+}: {
+  readonly library: EnvironmentLibrary;
+  readonly onNew: ((kind: "workflow" | "role") => void) | null;
+}) {
   const gt = useGT();
   const m = useMessages();
-  const states = useLibraryByEnvironment();
-  const identities = useEnvironmentIdentities();
-  const connected = useConnectedEnvironmentIds();
-  const libraries = loadedLibraries(states);
-  const workflows = libraryWorkflowEntries(libraries);
-  const roles = libraryRoleEntries(libraries);
-  const workflowsByEnvironment = new Map(
-    libraries.map((library) => [library.environmentId, library.workflows]),
-  );
-  const labelById = new Map(identities.map((identity) => [identity.environmentId, identity.label]));
-  const showEnvironment = states.length > 1;
-  const loading = states.some(
-    (state) => (state.roles === null || state.workflows === null) && state.error === null,
-  );
-  const errors = states.filter((state) => state.error !== null);
-  const environmentLabel = (environmentId: EnvironmentId) =>
-    showEnvironment ? (labelById.get(environmentId) ?? null) : null;
-
-  if (states.length === 0) {
-    return (
-      <p className="px-3 text-sm text-muted-foreground sm:px-4">
-        {connected.length === 0 ? (
-          <T>No environments connected</T>
-        ) : (
-          <T>No connected environment runs feature crews</T>
-        )}
-      </p>
+  const workflows = libraryWorkflowEntries([library]);
+  const roles = libraryRoleEntries([library]);
+  const newAction = (kind: "workflow" | "role") =>
+    onNew === null ? null : (
+      <Button size="xs" variant="ghost-muted" onClick={() => onNew(kind)}>
+        <PlusIcon />
+        {kind === "workflow" ? gt("New workflow") : gt("New role")}
+      </Button>
     );
-  }
-  const rows =
-    kind === "workflow"
-      ? workflows.map((entry) => (
-          <WorkflowRow
-            key={entry.key}
-            entry={entry}
-            environmentLabel={environmentLabel(entry.environmentId)}
-          />
-        ))
-      : roles.map((entry) => (
-          <RoleRow
-            key={entry.key}
-            entry={entry}
-            note={roleAvailabilityNote(
-              entry.item,
-              workflowsByEnvironment.get(entry.environmentId) ?? [],
-              m,
-            )}
-            environmentLabel={environmentLabel(entry.environmentId)}
-          />
-        ));
-  const title = kind === "workflow" ? gt("Workflows") : gt("Roles");
   return (
-    <SettingsSection title={title} hideTitle>
-      {rows.length > 0 ? (
-        <ul className="divide-y divide-border/50">{rows}</ul>
-      ) : (
-        <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-          {loading ? (
-            <T>Loading…</T>
-          ) : kind === "workflow" ? (
+    <>
+      <SettingsSection id="workflows" title={gt("Workflows")} headerAction={newAction("workflow")}>
+        {workflows.length > 0 ? (
+          <ul className="divide-y divide-border/50">
+            {workflows.map((entry) => (
+              <WorkflowRow key={entry.key} entry={entry} />
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
             <T>
               No workflows yet. A feature follows a workflow: its lead takes the brief and hands
               work to the workflow's crew.
             </T>
-          ) : (
-            <T>No roles yet. A workflow's crew are roles.</T>
-          )}
-        </p>
-      )}
-      {errors.map((state) => {
-        const label = labelById.get(state.environmentId);
-        return (
-          <p key={state.environmentId} className="px-4 py-3 text-sm text-destructive" role="status">
-            {label === undefined ? (
-              <T>
-                Could not load an environment's library: <Var>{state.error}</Var>
-              </T>
-            ) : (
-              <T>
-                Could not load <Var>{label}</Var>'s library: <Var>{state.error}</Var>
-              </T>
-            )}
           </p>
-        );
-      })}
-    </SettingsSection>
+        )}
+      </SettingsSection>
+      <SettingsSection id="roles" title={gt("Roles")} headerAction={newAction("role")}>
+        {roles.length > 0 ? (
+          <ul className="divide-y divide-border/50">
+            {roles.map((entry) => (
+              <RoleRow
+                key={entry.key}
+                entry={entry}
+                note={roleAvailabilityNote(entry.item, library.workflows, m)}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+            <T>No roles yet. A workflow's crew are roles.</T>
+          </p>
+        )}
+      </SettingsSection>
+    </>
   );
 }
 
@@ -128,22 +96,12 @@ const ROW_CLASS =
   "flex min-w-0 items-center gap-3 px-4 py-2.5 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** One workflow: its name, then how many crew roles it hands work to. */
-const WorkflowRow = memo(function WorkflowRow({
-  entry,
-  environmentLabel,
-}: {
-  readonly entry: LibraryWorkflowEntry;
-  readonly environmentLabel: string | null;
-}) {
+const WorkflowRow = memo(function WorkflowRow({ entry }: { readonly entry: LibraryWorkflowEntry }) {
   const workflow = entry.item;
   const m = useMessages();
   return (
     <li>
-      <Link
-        to={WORKFLOWS_SETTINGS_PATH}
-        search={{ environmentId: entry.environmentId, workflowId: workflow.id }}
-        className={ROW_CLASS}
-      >
+      <Link to={WORKFLOWS_SETTINGS_PATH} search={{ workflowId: workflow.id }} className={ROW_CLASS}>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="min-w-0 truncate text-sm font-medium text-foreground">
             {workflow.name}
@@ -155,11 +113,6 @@ const WorkflowRow = memo(function WorkflowRow({
           </span>
         </span>
         <UpdateBadge item={workflow} />
-        {environmentLabel ? (
-          <span className="shrink-0 truncate text-xs text-muted-foreground">
-            {environmentLabel}
-          </span>
-        ) : null}
         <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
@@ -173,11 +126,9 @@ const WorkflowRow = memo(function WorkflowRow({
 const RoleRow = memo(function RoleRow({
   entry,
   note,
-  environmentLabel,
 }: {
   readonly entry: LibraryRoleEntry;
   readonly note: string | null;
-  readonly environmentLabel: string | null;
 }) {
   const role = entry.item;
   const gt = useGT();
@@ -189,8 +140,8 @@ const RoleRow = memo(function RoleRow({
   return (
     <li className="relative flex min-w-0 items-center gap-3 px-4 py-2.5 hover:bg-accent/40">
       <Link
-        to={ROLES_SETTINGS_PATH}
-        search={{ environmentId: entry.environmentId, roleId: role.id }}
+        to={WORKFLOWS_SETTINGS_PATH}
+        search={{ roleId: role.id }}
         aria-label={role.name}
         className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
@@ -210,11 +161,6 @@ const RoleRow = memo(function RoleRow({
         ) : null}
       </span>
       <UpdateBadge item={role} />
-      {environmentLabel ? (
-        <span className="pointer-events-none shrink-0 truncate text-xs text-muted-foreground">
-          {environmentLabel}
-        </span>
-      ) : null}
       {/* Above the row's link, so a toggle doesn't open the role. */}
       <span className="relative flex">
         <Switch

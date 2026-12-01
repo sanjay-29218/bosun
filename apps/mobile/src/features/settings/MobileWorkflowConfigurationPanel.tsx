@@ -18,7 +18,6 @@ import { rolesEnvironment } from "../../state/roles";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   AlsoUpdateOnSheet,
-  ImportFromAction,
   MobileImportBanner,
   MobileImportedOn,
   withUpdateDot,
@@ -192,7 +191,6 @@ export function MobileWorkflowsPanel(props: { readonly environmentId: Environmen
       ) : null}
       {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
       <View className="flex-row flex-wrap gap-2">
-        <ImportFromAction environmentId={environmentId} />
         <Action
           label={gt("New workflow")}
           selected={workflowId === null}

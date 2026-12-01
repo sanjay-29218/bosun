@@ -61,7 +61,7 @@ export function WorkspaceThreadSidebar() {
       onOpenEnvironmentSettings={() => openSettings(navigation, "SettingsEnvironments")}
       onOpenAutomations={() => openSettings(navigation, "SettingsScheduledTasks")}
       onOpenBots={() => openSettings(navigation, "SettingsBots")}
-      onOpenLibrary={() => openSettings(navigation, "SettingsRoles")}
+      onOpenLibrary={() => openSettings(navigation, "SettingsWorkflows")}
       onNewThreadInProject={(project: EnvironmentProject) =>
         selectThreadRoute({
           draft: {

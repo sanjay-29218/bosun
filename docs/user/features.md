@@ -47,7 +47,7 @@ child to open its lead; its menu closes or reopens it.
 
 ## The lead and its crew
 
-A feature follows a workflow from **Settings → Workflows**: instructions for the lead and the crew
+A feature follows a workflow from **Settings → Workflows and roles**: instructions for the lead and the crew
 roles it hands work to. The feature's own thread is its lead: it follows the workflow's
 instructions, runs the crew, asks you when it needs a decision, and reports when it's done. It
 starts on the project's default model, which you can change in its composer like any thread. To

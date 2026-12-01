@@ -2,23 +2,19 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, RoleConfig } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { DownloadIcon, LayersIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { DownloadIcon, LayersIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
-import {
-  useLibraries,
-  useLibraryByEnvironment,
-  type EnvironmentLibraryState,
-} from "../../state/library";
-import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../../state/environments";
+import { useLibraries, type EnvironmentLibraryState } from "../../state/library";
+import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../../state/environments";
 import { rolesEnvironment } from "../../state/roles";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { CrewSettingsFrame } from "../settings/CrewSettingsFrame";
-import { ROLES_SETTINGS_PATH, WORKFLOWS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
+import { useSettingsMachineId } from "../settings/SettingsScopeContext";
+import { WORKFLOWS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
 import { LibraryImportDialog } from "./LibraryImportDialog";
 import { LibraryList } from "./LibraryList";
 import type { LibrarySearch } from "./librarySearch";
@@ -39,31 +35,15 @@ const isLoaded = (state: EnvironmentLibraryState | null): state is LoadedLibrary
   state !== null && state.roles !== null && state.workflows !== null;
 
 /**
- * Settings → Workflows or Roles: the list, or the selected workflow's or role's editor, or a new
- * one.
+ * Settings → Workflows and roles, for the machine the scope sentence picks: its workflows and
+ * roles, or one's editor, or a new one.
  */
-export function LibraryPage({
-  kind,
-  search,
-}: {
-  readonly kind: "workflow" | "role";
-  readonly search: LibrarySearch;
-}) {
+export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
   const gt = useGT();
   const navigate = useNavigate();
+  const environmentId = useSettingsMachineId();
   const libraries = useLibraries();
-  const shown = useLibraryByEnvironment();
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const path = kind === "workflow" ? WORKFLOWS_SETTINGS_PATH : ROLES_SETTINGS_PATH;
-  const listTitle = kind === "workflow" ? gt("Workflows") : gt("Roles");
-  const creating = search.new === kind;
-  const newEnvironmentId =
-    search.environmentId ??
-    shown.find((state) => state.environmentId === primaryEnvironmentId)?.environmentId ??
-    shown[0]?.environmentId ??
-    libraries[0]?.environmentId ??
-    null;
-  const environmentId = creating ? newEnvironmentId : (search.environmentId ?? null);
+  const connected = useConnectedEnvironmentIds();
   const live = libraries.find((state) => state.environmentId === environmentId) ?? null;
   // An editor's environment can drop out while the user edits; keep showing its last library
   // so a disconnect doesn't throw away unsaved changes.
@@ -81,98 +61,80 @@ export function LibraryPage({
     : kept !== null && kept.environmentId === environmentId
       ? kept
       : null;
-  const selectedId = kind === "workflow" ? search.workflowId : search.roleId;
   const workflow =
-    kind !== "workflow" || selectedId === undefined
+    search.workflowId === undefined
       ? null
-      : (library?.workflows.find((candidate) => candidate.id === selectedId) ?? null);
+      : (library?.workflows.find((candidate) => candidate.id === search.workflowId) ?? null);
   const role =
-    kind !== "role" || selectedId === undefined
+    search.roleId === undefined
       ? null
-      : (library?.roles.find((candidate) => candidate.id === selectedId) ?? null);
-  const selecting = selectedId !== undefined;
-  // Imports go to the primary environment while the page lists several.
-  const importInto =
-    shown.find((state) => state.environmentId === primaryEnvironmentId)?.environmentId ??
-    shown[0]?.environmentId ??
-    null;
+      : (library?.roles.find((candidate) => candidate.id === search.roleId) ?? null);
+  const selecting = search.workflowId !== undefined || search.roleId !== undefined;
 
   // Bumped to remount the open form, which discards its draft. Taking an import's update
   // (a new localRevision) remounts it too, so it shows what was taken.
   const [formRevision, setFormRevision] = useState(0);
-  const open = (id: string) => {
-    if (environmentId === null) return;
+  const open = (kind: "workflow" | "role", id: string) =>
     void navigate({
-      to: path,
-      search: { environmentId, ...(kind === "workflow" ? { workflowId: id } : { roleId: id }) },
+      to: WORKFLOWS_SETTINGS_PATH,
+      search: kind === "workflow" ? { workflowId: id } : { roleId: id },
       replace: true,
     });
-  };
-  const close = () => void navigate({ to: path, search: {} });
-  const back = { label: listTitle, onBack: close };
+  const close = () => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: {} });
+  const back = { label: gt("Workflows and roles"), onBack: close };
   const status =
-    environmentId !== null && library === null
-      ? live === null
-        ? gt("This environment isn't connected.")
-        : live.error
-      : null;
+    library !== null
+      ? null
+      : live !== null
+        ? live.error
+        : environmentId !== null && connected.includes(environmentId)
+          ? gt("This environment doesn't run feature crews.")
+          : gt("This environment isn't connected.");
 
-  if (!creating && !selecting) {
+  if (search.new === undefined && !selecting) {
     return (
       <CrewSettingsFrame
         back={null}
-        title={listTitle}
-        actions={
-          libraries.length === 0 ? null : (
-            <>
-              {importInto === null ? null : <ImportAction environmentId={importInto} />}
-              <Button size="sm" onClick={() => void navigate({ to: path, search: { new: kind } })}>
-                <PlusIcon />
-                {kind === "workflow" ? gt("New workflow") : gt("New role")}
-              </Button>
-            </>
-          )
-        }
+        title={gt("Workflows and roles")}
+        actions={library === null ? null : <ImportAction environmentId={library.environmentId} />}
       >
-        {libraries.length === 0 ? <NoEnvironments /> : <LibraryList kind={kind} />}
+        {environmentId === null ? (
+          <NoEnvironments />
+        ) : library === null ? (
+          <LibraryStatus status={status} />
+        ) : (
+          <LibraryList
+            library={library}
+            onNew={(kind) => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: { new: kind } })}
+          />
+        )}
       </CrewSettingsFrame>
     );
   }
 
-  if (creating && environmentId !== null) {
+  if (search.new !== undefined) {
     return (
       <CrewSettingsFrame
         back={back}
-        title={kind === "workflow" ? gt("New workflow") : gt("New role")}
+        title={search.new === "workflow" ? gt("New workflow") : gt("New role")}
         actions={null}
       >
-        <EnvironmentPicker
-          libraries={libraries}
-          value={environmentId}
-          onChange={(next) =>
-            void navigate({
-              to: path,
-              search: { environmentId: next, new: kind },
-              replace: true,
-            })
-          }
-        />
         {library === null ? (
           <LibraryStatus status={status} />
-        ) : kind === "workflow" ? (
+        ) : search.new === "workflow" ? (
           <NewWorkflow
-            key={environmentId}
-            environmentId={environmentId}
+            key={library.environmentId}
+            environmentId={library.environmentId}
             roles={library.roles}
-            onSaved={open}
+            onSaved={(id) => open("workflow", id)}
             onCancel={close}
           />
         ) : (
           <NewRole
-            key={environmentId}
-            environmentId={environmentId}
+            key={library.environmentId}
+            environmentId={library.environmentId}
             roles={library.roles}
-            onSaved={open}
+            onSaved={(id) => open("role", id)}
             onCancel={close}
           />
         )}
@@ -209,18 +171,19 @@ export function LibraryPage({
       </CrewSettingsFrame>
     );
   }
+  const removedWorkflow = search.workflowId !== undefined;
   return (
-    <CrewSettingsFrame back={back} title={listTitle} actions={null}>
+    <CrewSettingsFrame back={back} title={gt("Workflows and roles")} actions={null}>
       {library === null ? (
         <LibraryStatus status={status} />
       ) : (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>
-              {kind === "workflow" ? <T>Workflow unavailable</T> : <T>Role unavailable</T>}
+              {removedWorkflow ? <T>Workflow unavailable</T> : <T>Role unavailable</T>}
             </EmptyTitle>
             <EmptyDescription>
-              {kind === "workflow" ? (
+              {removedWorkflow ? (
                 <T>This workflow no longer exists.</T>
               ) : (
                 <T>This role no longer exists.</T>
@@ -318,45 +281,6 @@ function NewWorkflow({
       onSaved={onSaved}
       onCancel={onCancel}
     />
-  );
-}
-
-/** Where a new workflow or role goes, when more than one environment has a library. */
-function EnvironmentPicker({
-  libraries,
-  value,
-  onChange,
-}: {
-  readonly libraries: ReadonlyArray<EnvironmentLibraryState>;
-  readonly value: EnvironmentId;
-  readonly onChange: (environmentId: EnvironmentId) => void;
-}) {
-  const gt = useGT();
-  const identities = useEnvironmentIdentities();
-  if (libraries.length < 2) return null;
-  const labelOf = (environmentId: EnvironmentId) =>
-    identities.find((identity) => identity.environmentId === environmentId)?.label ?? environmentId;
-  return (
-    <div className="flex">
-      <Select
-        value={value}
-        onValueChange={(next) => {
-          const match = libraries.find((state) => state.environmentId === next);
-          if (match) onChange(match.environmentId);
-        }}
-      >
-        <SelectTrigger size="sm" aria-label={gt("Environment")}>
-          <SelectValue>{labelOf(value)}</SelectValue>
-        </SelectTrigger>
-        <SelectPopup>
-          {libraries.map((state) => (
-            <SelectItem key={state.environmentId} value={state.environmentId}>
-              {labelOf(state.environmentId)}
-            </SelectItem>
-          ))}
-        </SelectPopup>
-      </Select>
-    </div>
   );
 }
 

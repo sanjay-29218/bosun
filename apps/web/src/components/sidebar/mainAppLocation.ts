@@ -30,10 +30,9 @@ export function isAppModalPage(pathname: string) {
 export const AUTOMATIONS_PATH = "/automations";
 /** Every bot and project manager, pinned to the rail or not. */
 export const BOTS_LIST_PATH = "/bots/all";
-/** Bots, workflows and roles are added and edited in Settings → Crew. */
+/** Bots, workflows and roles are added and edited in Settings → Bots and Workflows and roles. */
 export const BOTS_SETTINGS_PATH = "/settings/bots";
 export const WORKFLOWS_SETTINGS_PATH = "/settings/workflows";
-export const ROLES_SETTINGS_PATH = "/settings/roles";
 
 export function isSidebarUtilityPage(pathname: string) {
   return (

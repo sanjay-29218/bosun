@@ -145,7 +145,7 @@ export function HomeRouteScreen() {
         openManager: (manager) => void openProjectManager(manager),
         openBotsList: () => openSettings(navigation, "SettingsBots"),
         openAutomations: () => openSettings(navigation, "SettingsScheduledTasks"),
-        openLibrary: () => openSettings(navigation, "SettingsRoles"),
+        openLibrary: () => openSettings(navigation, "SettingsWorkflows"),
       }),
     [activeBot, navigation, openHeadquarters, openProjectManager],
   );

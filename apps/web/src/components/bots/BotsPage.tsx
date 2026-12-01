@@ -3,6 +3,7 @@ import { botAutomationsDeleteWarning } from "@t3tools/client-runtime/state/autom
 import { logicalBotOf, logicalBotProjectLists } from "@t3tools/client-runtime/state/bot-rail";
 import type { Bot, BotTransferMode, BotTransferResult, EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
+import { useGT } from "gt-react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -22,8 +23,8 @@ import { botsEnvironment } from "../../state/bots";
 import {
   logicalBotsAtom,
   useBotEnvironmentIds,
+  useConnectedBotEnvironmentIds,
   useSelectLogicalBot,
-  useShownBotEnvironmentIds,
 } from "../../state/botRail";
 import { useProjects } from "../../state/entities";
 import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../../state/environments";
@@ -32,6 +33,7 @@ import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/qu
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironmentDefaultModel } from "../library/RoleEditor";
 import { CrewSettingsFrame } from "../settings/CrewSettingsFrame";
+import { useSettingsMachineId } from "../settings/SettingsScopeContext";
 import { BOTS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
 import { useOpenBotHeadquarters } from "../sidebar/openBotHeadquarters";
 import { Button } from "../ui/button";
@@ -47,53 +49,44 @@ import { BotTransferDialog } from "./BotTransferDialog";
 import { NewBotDialog } from "./NewBotDialog";
 
 /**
- * Settings → Bots: every bot, or one bot's editor. `new` opens the New bot dialog, whose bot
- * opens in its headquarters once made.
+ * Settings → Bots: the bots on the machine the scope sentence picks, or one bot's editor. `new`
+ * opens the New bot dialog, whose bot opens in its headquarters once made.
  */
 export function BotsPage(search: BotsSearch) {
+  const gt = useGT();
   const navigate = useNavigate();
-  const environmentIds = useShownBotEnvironmentIds();
+  const environmentId = useSettingsMachineId();
+  const botEnvironmentIds = useConnectedBotEnvironmentIds();
+  const runsBots = environmentId !== null && botEnvironmentIds.includes(environmentId);
   const selectBot = useSelectLogicalBot();
   const openHeadquarters = useOpenBotHeadquarters();
-  const newEnvironmentId = search.new ? (search.environmentId ?? environmentIds[0] ?? null) : null;
+  const newEnvironmentId = search.new && runsBots ? environmentId : null;
   const usedAvatars =
     useEnvironmentQuery(
       newEnvironmentId === null
         ? null
         : botsEnvironment.list({ environmentId: newEnvironmentId, input: {} }),
     ).data?.map((bot) => bot.avatar) ?? [];
-  const openNew = (environmentId: EnvironmentId) =>
-    void navigate({ to: BOTS_SETTINGS_PATH, search: { environmentId, new: true } });
+  const openNew = () => void navigate({ to: BOTS_SETTINGS_PATH, search: { new: true } });
   const closeNew = () => void navigate({ to: BOTS_SETTINGS_PATH, search: {}, replace: true });
 
-  if (search.environmentId !== undefined && search.botId !== undefined) {
+  if (environmentId !== null && search.botId !== undefined) {
     return (
-      <EnvironmentBotPage
-        key={search.environmentId}
-        environmentId={search.environmentId}
-        botId={search.botId}
-      />
+      <EnvironmentBotPage key={environmentId} environmentId={environmentId} botId={search.botId} />
     );
   }
-  const firstEnvironmentId = environmentIds[0];
   return (
     <CrewSettingsFrame
       back={null}
-      title="Bots"
+      title={gt("Bots")}
       actions={
-        <Button
-          size="sm"
-          disabled={firstEnvironmentId === undefined}
-          onClick={() => {
-            if (firstEnvironmentId !== undefined) openNew(firstEnvironmentId);
-          }}
-        >
+        <Button size="sm" disabled={!runsBots} onClick={openNew}>
           <PlusIcon />
           Add bot
         </Button>
       }
     >
-      <BotList onNew={openNew} />
+      <BotList environmentId={environmentId} onNew={openNew} />
       {newEnvironmentId === null ? null : (
         <NewBotDialog
           environmentId={newEnvironmentId}
@@ -115,7 +108,7 @@ export function BotsPage(search: BotsSearch) {
                 onClick: () =>
                   void navigate({
                     to: BOTS_SETTINGS_PATH,
-                    search: { environmentId: homeId, botId: bot.id },
+                    search: { machine: homeId, botId: bot.id },
                   }),
               },
             });
@@ -233,7 +226,7 @@ function EnvironmentBotPage({
     if (connected.includes(result.bot.environmentId)) {
       void navigate({
         to: BOTS_SETTINGS_PATH,
-        search: { environmentId: result.bot.environmentId, botId: result.bot.id },
+        search: { machine: result.bot.environmentId, botId: result.bot.id },
       });
     } else if (mode === "move") back.onBack();
   };
