@@ -82,29 +82,30 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
     });
   const close = () => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: {} });
   const back = { label: gt("Workflows and roles"), onBack: close };
-  const status =
-    library !== null
-      ? null
-      : live !== null
-        ? live.error
-        : environmentId !== null && connected.includes(environmentId)
-          ? gt("This environment doesn't run feature crews.")
-          : gt("This environment isn't connected.");
+  // Null while loading. An editor still shows it over its kept library, so a disconnect is visible.
+  const status = isLoaded(live)
+    ? null
+    : live !== null
+      ? live.error
+      : environmentId !== null && connected.includes(environmentId)
+        ? gt("This environment doesn't run feature crews.")
+        : gt("This environment isn't connected.");
+  const notice = status === null ? null : <LibraryStatus status={status} />;
 
   if (search.new === undefined && !selecting) {
     return (
       <CrewSettingsFrame
         back={null}
         title={gt("Workflows and roles")}
-        actions={library === null ? null : <ImportAction environmentId={library.environmentId} />}
+        actions={isLoaded(live) ? <ImportAction environmentId={live.environmentId} /> : null}
       >
         {environmentId === null ? (
           <NoEnvironments />
-        ) : library === null ? (
+        ) : !isLoaded(live) ? (
           <LibraryStatus status={status} />
         ) : (
           <LibraryList
-            library={library}
+            library={live}
             onNew={(kind) => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: { new: kind } })}
           />
         )}
@@ -119,6 +120,7 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
         title={search.new === "workflow" ? gt("New workflow") : gt("New role")}
         actions={null}
       >
+        {library === null ? null : notice}
         {library === null ? (
           <LibraryStatus status={status} />
         ) : search.new === "workflow" ? (
@@ -145,6 +147,7 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
   if (workflow !== null && library !== null) {
     return (
       <CrewSettingsFrame back={back} title={workflow.name} actions={null}>
+        {notice}
         <WorkflowEditorForm
           key={`${library.environmentId}:${workflow.id}:${formRevision}:${workflow.importedFrom?.localRevision ?? 0}`}
           environmentId={library.environmentId}
@@ -160,6 +163,7 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
   if (role !== null && library !== null) {
     return (
       <CrewSettingsFrame back={back} title={role.name} actions={null}>
+        {notice}
         <RoleEditorForm
           key={`${library.environmentId}:${role.id}:${formRevision}:${role.importedFrom?.localRevision ?? 0}`}
           environmentId={library.environmentId}

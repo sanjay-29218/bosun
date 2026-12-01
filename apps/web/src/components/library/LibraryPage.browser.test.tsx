@@ -171,6 +171,7 @@ describe("LibraryPage", () => {
     state.connected = false;
     await screen.rerender(<LibraryPage search={selection} />);
     await expect.element(instructions).toHaveTextContent("Review the change for security");
+    await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
 
     state.connected = true;
     await screen.rerender(<LibraryPage search={selection} />);
@@ -341,5 +342,23 @@ describe("LibraryPage", () => {
     state.connected = false;
     await using _screen = await render(<LibraryPage search={{}} />);
     await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
+  });
+
+  it("says when a loaded machine disconnects, and lists it again once it's back", async () => {
+    setup([reviewer]);
+    await using screen = await render(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("Reviewer")).toBeVisible();
+
+    state.connected = false;
+    await screen.rerender(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
+    await expect.element(page.getByText("Reviewer")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Import from…" }))
+      .not.toBeInTheDocument();
+
+    state.connected = true;
+    await screen.rerender(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("Reviewer")).toBeVisible();
   });
 });
