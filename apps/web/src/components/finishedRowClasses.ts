@@ -1,5 +1,5 @@
 /**
- * Lineage's dimmed look for finished work, shared by Lineage and the sidebar's child features.
+ * Lineage's dimmed look for finished work.
  * The row that owns the dimming carries `group/finished`, so only hovering or focusing that row
  * brightens it, not any outer `group` such as the sidebar.
  */

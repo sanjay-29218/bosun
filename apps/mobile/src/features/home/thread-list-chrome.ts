@@ -31,6 +31,8 @@ export const needsYouLabel = (count: number) => `${count} need${count === 1 ? "s
 export interface SwitcherManager {
   readonly key: string;
   readonly title: string;
+  /** Asks waiting on you across its project's copies. */
+  readonly needsYou: number;
 }
 
 /**
@@ -97,7 +99,7 @@ export function buildBotSwitcherMenu<Manager extends SwitcherManager>(input: {
       ...input.managers.map((manager) => ({
         key: `manager:${manager.key}`,
         title: manager.title,
-        subtitle: "Project manager",
+        subtitle: manager.needsYou > 0 ? needsYouLabel(manager.needsYou) : "Project manager",
         onPress: () => input.openManager(manager),
       })),
       {

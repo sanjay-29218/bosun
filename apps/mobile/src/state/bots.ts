@@ -5,6 +5,7 @@ import {
   buildConnectedLogicalBots,
   buildLogicalBots,
   countNeedsYouByLogicalBot,
+  needsYouForProjects,
   pinnedProjectManagers,
   logicalBotProjectKeys,
   resolveActiveLogicalBot,
@@ -13,7 +14,14 @@ import {
 } from "@t3tools/client-runtime/state/bot-rail";
 import { createBotsAtoms } from "@t3tools/client-runtime/state/bots";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { countNeedsYouByBot } from "@t3tools/client-runtime/state/crew-board";
+import {
+  countNeedsYouByBot,
+  countNeedsYouByProject,
+  nextAskWakeAt,
+  threadAsksYouNow,
+} from "@t3tools/client-runtime/state/crew-board";
+import { buildProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { EnvironmentId, headquartersProjectId, ProjectId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -23,6 +31,10 @@ import { AppState } from "react-native";
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "./preferences";
+import {
+  DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS,
+  resolveMobileProjectGroupingSettings,
+} from "./project-grouping.logic";
 import { connectedEnvironmentIdsAtom } from "./presentation";
 import { environmentProjects } from "./projects";
 import { environmentServerConfigsAtom } from "./server";
@@ -106,29 +118,98 @@ export function useBotList() {
   return useAtomValue(botListAtom);
 }
 
+let previousAsksKey = "";
+let previousAsks: ReadonlyArray<EnvironmentThreadShell> = [];
+
 /**
- * Threads waiting on you per logical bot, as a sorted `key=count` string so streamed thread
- * updates that change no count re-render nothing.
+ * Threads asking you something now (`threadAsksYouNow`). The same array comes back until that set
+ * changes, so counts skip streamed updates.
  */
-const needsYouByBotKeyAtom = Atom.make((get) => {
-  const counts = countNeedsYouByLogicalBot(
-    get(logicalBotsAtom),
-    countNeedsYouByBot(
-      get(environmentThreadShells.threadShellsAtom),
-      get(environmentProjects.projectsAtom),
-    ),
-  );
-  return [...counts]
+const askingShellsAtom = Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
+  const shells = get(environmentThreadShells.visibleThreadShellsAtom);
+  const evaluatedAt = Date.now();
+  const now = new Date(evaluatedAt).toISOString();
+  const asking = shells.filter((shell) => threadAsksYouNow(shell, now));
+  // A snooze ending changes no shell, so re-read when the earliest hidden ask wakes. setTimeout
+  // fires at once past a signed 32-bit delay; a far wake re-arms instead.
+  const wakeAt = nextAskWakeAt(shells, now);
+  if (wakeAt !== null) {
+    const delay = Math.min(Date.parse(wakeAt) - evaluatedAt + 1, 2_147_483_647);
+    const timer = setTimeout(() => get.refreshSelf(), delay);
+    get.addFinalizer(() => clearTimeout(timer));
+  }
+  const key = asking.map((shell) => `${shell.environmentId}:${shell.id}`).join("\n");
+  if (key !== previousAsksKey) {
+    previousAsksKey = key;
+    previousAsks = asking;
+  }
+  return previousAsks;
+}).pipe(Atom.withLabel("mobile-bots:asking"));
+
+const countsKey = (counts: ReadonlyMap<string, number>) =>
+  [...counts]
     .map(([key, count]) => `${encodeURIComponent(key)}=${count}`)
     .sort()
     .join(",");
-}).pipe(Atom.withLabel("mobile-bots:needs-you"));
+
+const parseCounts = (key: string): ReadonlyMap<string, number> =>
+  new Map(
+    key
+      ? key.split(",").map((entry) => {
+          const [name, count] = entry.split("=");
+          return [decodeURIComponent(name!), Number(count)] as const;
+        })
+      : [],
+  );
+
+/** Threads waiting on you per logical bot, as a sorted `key=count` string. */
+const needsYouByBotKeyAtom = Atom.make((get) =>
+  countsKey(
+    countNeedsYouByLogicalBot(
+      get(logicalBotsAtom),
+      countNeedsYouByBot(
+        get(askingShellsAtom),
+        get(environmentProjects.projectsAtom),
+        new Date().toISOString(),
+      ),
+    ),
+  ),
+).pipe(Atom.withLabel("mobile-bots:needs-you"));
+
+/** Threads waiting on you per `environmentId:projectId`, as a sorted `key=count` string. */
+const needsYouByProjectKeyAtom = Atom.make((get) =>
+  countsKey(countNeedsYouByProject(get(askingShellsAtom), new Date().toISOString())),
+).pipe(Atom.withLabel("mobile-bots:needs-you-by-project"));
+
+/**
+ * Each project's group, as the thread list groups them: `environmentId:projectId` to its
+ * group's keys. A manager counts every ask in its group, as on web.
+ */
+const projectGroupKeysAtom = Atom.make((get): ReadonlyMap<string, ReadonlyArray<string>> => {
+  const preferences = get(mobilePreferencesAtom);
+  const settings = AsyncResult.isSuccess(preferences)
+    ? resolveMobileProjectGroupingSettings(preferences.value)
+    : DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS;
+  const byProject = new Map<string, ReadonlyArray<string>>();
+  for (const group of buildProjectGroups({
+    projects: get(environmentProjects.projectsAtom),
+    settings,
+  })) {
+    const keys = group.members.map(
+      (member) => `${member.project.environmentId}:${member.project.id}`,
+    );
+    for (const key of keys) byProject.set(key, keys);
+  }
+  return byProject;
+}).pipe(Atom.withLabel("mobile-bots:project-groups"));
 
 export interface PinnedManager {
   readonly key: string;
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
   readonly title: string;
+  /** Asks waiting on you across its project group. */
+  readonly needsYou: number;
 }
 
 /**
@@ -244,6 +325,8 @@ export function useActiveBot(): ActiveBot {
   const bots = useAtomValue(logicalBotsAtom);
   const environmentKey = useAtomValue(botEnvironmentIdsKeyAtom);
   const needsYouKey = useAtomValue(needsYouByBotKeyAtom);
+  const projectNeedsYouKey = useAtomValue(needsYouByProjectKeyAtom);
+  const projectGroupKeys = useAtomValue(projectGroupKeysAtom);
   const managersKey = useAtomValue(pinnedManagersKeyAtom);
   const projects = useAtomValue(environmentProjects.projectsAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -274,30 +357,22 @@ export function useActiveBot(): ActiveBot {
       );
     return resolved !== null && (resolved.pinned || chosen) ? resolved : null;
   }, [bots, environmentKey, remembered, showsProjects]);
-  const managers = useMemo(
-    () =>
-      (JSON.parse(managersKey) as Array<[string, string, string]>).map(
-        ([environmentId, projectId, title]) => ({
-          key: `${environmentId}:${projectId}`,
+  const managers = useMemo(() => {
+    const byProject = parseCounts(projectNeedsYouKey);
+    return (JSON.parse(managersKey) as Array<[string, string, string]>).map(
+      ([environmentId, projectId, title]) => {
+        const key = `${environmentId}:${projectId}`;
+        return {
+          key,
           environmentId: EnvironmentId.make(environmentId),
           projectId: ProjectId.make(projectId),
           title,
-        }),
-      ),
-    [managersKey],
-  );
-  const needsYou = useMemo(
-    () =>
-      new Map(
-        needsYouKey
-          ? needsYouKey.split(",").map((entry) => {
-              const [key, count] = entry.split("=");
-              return [decodeURIComponent(key!), Number(count)] as const;
-            })
-          : [],
-      ),
-    [needsYouKey],
-  );
+          needsYou: needsYouForProjects(byProject, projectGroupKeys.get(key) ?? [key]),
+        };
+      },
+    );
+  }, [managersKey, projectGroupKeys, projectNeedsYouKey]);
+  const needsYou = useMemo(() => parseCounts(needsYouKey), [needsYouKey]);
   const switching = bots.length > 1 && active !== null;
   const projectKeys = useMemo(
     () => (active === null ? null : logicalBotProjectKeys(active, bots, projects)),

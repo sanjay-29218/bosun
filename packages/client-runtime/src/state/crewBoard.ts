@@ -7,6 +7,7 @@ import {
   type EnvironmentId,
   type ProjectId,
   type ProjectRemoteBot,
+  type ProjectRemoteManager,
   type FeatureBoardCard,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -14,6 +15,7 @@ import {
 import { resolveThreadCurrentPullRequestLink } from "../threadPullRequests.ts";
 import { threadRuntimeIsActive, type EnvironmentThreadShell } from "./models.ts";
 import { threadHasPlanReady, type PlanReadyInput } from "./threadInbox.ts";
+import { effectiveSnoozed, type ThreadSnoozeShell } from "./threadSettled.ts";
 
 /**
  * Pure Features-board logic shared by web and mobile. Cards come from `features.board`; where a
@@ -88,6 +90,34 @@ export function threadAsksYou(shell: AskShell): boolean {
     return !isNestedSubagentLineage(shell.lineage) || shell.pendingUserInputUserOnly === true;
   }
   return shell.archivedAt === null && threadHasPlanReady(shell);
+}
+
+/** The shell fields `threadAsksYouNow` reads. */
+export type AskNowShell = AskShell &
+  ThreadSnoozeShell &
+  Partial<Pick<EnvironmentThreadShell, "settledOverride" | "connectionPhase">>;
+
+const askListed = (shell: AskNowShell) =>
+  threadAsksYou(shell) &&
+  shell.settledOverride !== "settled" &&
+  (shell.connectionPhase === undefined || shell.connectionPhase === "connected");
+
+/**
+ * An ask the person can answer now. A settled thread's leftover plan or link card, an old question
+ * snoozed for later, and a cached shell from a machine that isn't connected don't count.
+ */
+export function threadAsksYouNow(shell: AskNowShell, now: string): boolean {
+  return askListed(shell) && !effectiveSnoozed(shell, { now });
+}
+
+/** When the earliest ask hidden only by its snooze comes back, or null for none. */
+export function nextAskWakeAt(shells: ReadonlyArray<AskNowShell>, now: string): string | null {
+  let next: string | null = null;
+  for (const shell of shells) {
+    if (shell.snoozedUntil == null || (next !== null && shell.snoozedUntil >= next)) continue;
+    if (askListed(shell) && effectiveSnoozed(shell, { now })) next = shell.snoozedUntil;
+  }
+  return next;
 }
 
 // ── Status board: Todo, Working, Needs you, Done ─────────────────────
@@ -483,32 +513,33 @@ export const botNeedsYouKey = (environmentId: EnvironmentId, botId: string) =>
   `${environmentId}:${botId}`;
 
 /**
- * Asks waiting on you per bot (`threadAsksYou`), keyed by `botNeedsYouKey`, from the shells and
- * project shells every client already has. Threads in a project with no bot count for no bot,
- * and a project manager's thread counts for its manager, not its project's bot.
+ * Asks waiting on you per bot (`threadAsksYouNow`), keyed by `botNeedsYouKey`, from the shells
+ * and project shells every client already has. Threads in a project with no bot count for no
+ * bot, a project manager's thread counts for its manager, not its project's bots, and an ask in
+ * a project with copies counts once for each bot that owns one.
  */
 export function countNeedsYouByBot(
-  shells: ReadonlyArray<AskShell & { readonly projectId: ProjectId }>,
+  shells: ReadonlyArray<AskNowShell & { readonly projectId: ProjectId }>,
   projects: ReadonlyArray<BotOwnedProject>,
+  now: string,
 ): ReadonlyMap<string, number> {
-  const ownerKey = createThreadBotKeyResolver(projects);
+  const ownerKeys = createThreadBotKeyResolver(projects);
   const counts = new Map<string, number>();
   for (const shell of shells) {
-    if (headquartersProjectId(shell.id) !== null || !threadAsksYou(shell)) continue;
-    const key = ownerKey(shell);
-    if (key === undefined) continue;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (headquartersProjectId(shell.id) !== null || !threadAsksYouNow(shell, now)) continue;
+    for (const key of ownerKeys(shell)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
 }
 
 /** Asks waiting on you per project, keyed by `${environmentId}:${projectId}`, manager threads included. */
 export function countNeedsYouByProject(
-  shells: ReadonlyArray<AskShell & { readonly projectId: ProjectId }>,
+  shells: ReadonlyArray<AskNowShell & { readonly projectId: ProjectId }>,
+  now: string,
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const shell of shells) {
-    if (!threadAsksYou(shell)) continue;
+    if (!threadAsksYouNow(shell, now)) continue;
     const key = `${shell.environmentId}:${shell.projectId}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -521,41 +552,62 @@ export interface BotOwnedProject {
   readonly botId?: string | null | undefined;
   /** An owner on another environment; its threads count for that bot. */
   readonly remoteBot?: ProjectRemoteBot | null | undefined;
+  /** The copy that keeps this project's manager; copies sharing one are one project. */
+  readonly remoteManager?: ProjectRemoteManager | null | undefined;
 }
 
 /**
- * The `botNeedsYouKey` of the bot a thread works for, or undefined when its project has no bot
- * or isn't loaded. A headquarters belongs to its bot, not to the project it lives in.
+ * The project a copy belongs to, as `${environmentId}:${projectId}` of the copy keeping its
+ * manager. Copies on other machines share it; two checkouts on one machine don't.
+ */
+export const projectHomeKey = (project: {
+  readonly environmentId: EnvironmentId;
+  readonly id: string;
+  readonly remoteManager?: ProjectRemoteManager | null | undefined;
+}) =>
+  project.remoteManager != null
+    ? `${project.remoteManager.environmentId}:${project.remoteManager.projectId}`
+    : `${project.environmentId}:${project.id}`;
+
+const ownerNeedsYouKey = (project: BotOwnedProject): string | null =>
+  project.remoteBot != null
+    ? botNeedsYouKey(project.remoteBot.environmentId, project.remoteBot.botId)
+    : project.botId == null
+      ? null
+      : botNeedsYouKey(project.environmentId, project.botId);
+
+const NO_OWNERS: ReadonlyArray<string> = [];
+
+/**
+ * The `botNeedsYouKey`s of the bots a thread works for: every bot that owns a copy of its
+ * project, each once. Empty when none does or the project isn't loaded. A headquarters belongs
+ * to its bot, not to the project it lives in.
  */
 export function createThreadBotKeyResolver(projects: ReadonlyArray<BotOwnedProject>) {
+  const ownersByHome = new Map<string, string[]>();
+  for (const project of projects) {
+    const owner = ownerNeedsYouKey(project);
+    if (owner === null) continue;
+    const home = projectHomeKey(project);
+    const owners = ownersByHome.get(home);
+    if (owners === undefined) ownersByHome.set(home, [owner]);
+    else if (!owners.includes(owner)) owners.push(owner);
+  }
   const owners = new Map(
-    projects.flatMap((project) =>
-      project.remoteBot != null
-        ? [
-            [
-              `${project.environmentId}:${project.id}`,
-              botNeedsYouKey(project.remoteBot.environmentId, project.remoteBot.botId),
-            ],
-          ]
-        : project.botId == null
-          ? []
-          : [
-              [
-                `${project.environmentId}:${project.id}`,
-                botNeedsYouKey(project.environmentId, project.botId),
-              ],
-            ],
-    ),
+    projects.map((project) => [
+      `${project.environmentId}:${project.id}`,
+      ownersByHome.get(projectHomeKey(project)) ?? NO_OWNERS,
+    ]),
   );
   return (shell: {
     readonly environmentId: EnvironmentId;
     readonly id: string;
     readonly projectId: ProjectId;
-  }): string | undefined => {
+  }): ReadonlyArray<string> => {
     const headquarters = headquartersBotId(shell.id);
     return headquarters !== null
-      ? botNeedsYouKey(shell.environmentId, headquarters)
-      : owners.get(`${shell.environmentId}:${shell.projectId}`);
+      ? [botNeedsYouKey(shell.environmentId, headquarters)]
+      : (owners.get(`${shell.environmentId}:${shell.projectId}`) ?? NO_OWNERS);
   };
 }
 
@@ -594,12 +646,17 @@ export function collectNeedsYou<Shell extends NeedsYouShell>(
   })).filter((group) => group.items.length > 0);
 }
 
-/** The ask ⌘⇧Y opens: the one (`threadAsksYou`) that has waited longest, whatever its kind. */
-export function oldestAsk<Shell extends AskShell>(shells: ReadonlyArray<Shell>): Shell | null {
+/** The ask ⌘⇧Y opens: the one (`threadAsksYouNow`) that has waited longest, whatever its kind. */
+export function oldestAsk<Shell extends AskNowShell>(
+  shells: ReadonlyArray<Shell>,
+  now: string,
+): Shell | null {
   const since = (shell: Shell) => shell.runtime?.updatedAt ?? shell.updatedAt;
   let oldest: Shell | null = null;
   for (const shell of shells) {
-    if (threadAsksYou(shell) && (oldest === null || since(shell) < since(oldest))) oldest = shell;
+    if (threadAsksYouNow(shell, now) && (oldest === null || since(shell) < since(oldest))) {
+      oldest = shell;
+    }
   }
   return oldest;
 }

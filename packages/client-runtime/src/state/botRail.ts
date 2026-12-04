@@ -14,7 +14,12 @@ import {
 } from "@t3tools/contracts";
 
 import type { EnvironmentThreadShell } from "./models.ts";
-import { botNeedsYouKey, createThreadBotKeyResolver, type BotOwnedProject } from "./crewBoard.ts";
+import {
+  botNeedsYouKey,
+  createThreadBotKeyResolver,
+  projectHomeKey,
+  type BotOwnedProject,
+} from "./crewBoard.ts";
 import { threadKey } from "./entities.ts";
 import { hasUnseenCompletion, hasUnseenFailure, isThreadWorking } from "./threadInbox.ts";
 import { isShownUnderParent } from "./threadShell.ts";
@@ -31,6 +36,7 @@ export interface OwnedProject {
   readonly environmentId: EnvironmentId;
   readonly botId?: string | null | undefined;
   readonly remoteBot?: ProjectRemoteBot | null | undefined;
+  readonly remoteManager?: ProjectRemoteManager | null | undefined;
 }
 
 /**
@@ -277,8 +283,9 @@ export function createProjectOwnerResolver(bots: ReadonlyArray<LogicalBot>) {
 
 /**
  * `${environmentId}:${projectId}` keys of the projects `bot` owns, here or on another
- * environment. A project with no owner, or one whose owner the rail doesn't list (not loaded
- * yet, or its machine is offline), shows under no bot; the Projects place lists it.
+ * environment, with the other copies of each (`projectHomeKey`), whoever owns them. A project
+ * with no owner, or one whose owner the rail doesn't list (not loaded yet, or its machine is
+ * offline), shows under no bot; the Projects place lists it.
  */
 export function logicalBotProjectKeys(
   bot: LogicalBot,
@@ -286,9 +293,12 @@ export function logicalBotProjectKeys(
   projects: ReadonlyArray<OwnedProject & { readonly id: string }>,
 ): Set<string> {
   const resolve = createProjectOwnerResolver(bots);
+  const homes = new Set(
+    projects.filter((project) => resolve(project) === bot.key).map(projectHomeKey),
+  );
   return new Set(
     projects
-      .filter((project) => resolve(project) === bot.key)
+      .filter((project) => homes.has(projectHomeKey(project)))
       .map((project) => `${project.environmentId}:${project.id}`),
   );
 }
@@ -318,7 +328,14 @@ export function railProjectKeys(input: {
   if (active === null) {
     return new Set(inEnvironment.map((project) => `${project.environmentId}:${project.id}`));
   }
-  const keys = logicalBotProjectKeys(active, input.allBots, inEnvironment);
+  // Copies are read from every environment: a shown copy can be the bot's through one it owns
+  // on a hidden machine, as its count already says.
+  const owned = logicalBotProjectKeys(active, input.allBots, input.projects);
+  const keys = new Set(
+    inEnvironment
+      .map((project) => `${project.environmentId}:${project.id}`)
+      .filter((key) => owned.has(key)),
+  );
   for (const project of input.scopedProjects ?? []) {
     if (environmentFilter === null || environmentFilter.has(project.environmentId)) {
       keys.add(`${project.environmentId}:${project.id}`);
@@ -425,6 +442,8 @@ export interface BotActivity {
 type BotActivityShell = Parameters<typeof isThreadWorking>[0] &
   Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId" | "archivedAt"> & {
     readonly lastVisitedAt?: string | null | undefined;
+    /** `crewWorking`: a feature lead whose crew or child features still owe it results. */
+    readonly source?: { readonly crewWorking?: boolean | undefined };
   };
 
 type ListRowShell = WorkGroupThread &
@@ -476,15 +495,16 @@ export function listRowThreadKeys(
 }
 
 /**
- * A thread's activity: working from any thread, failed and unread only from one the list shows
- * (`isRow`), so a thread nobody can open never keeps a dot lit. Null when it has none. Runs on
- * every streamed update, so the row lookup waits until there is something unseen.
+ * A thread's activity: working from any thread, a lead included while its feature is in flight,
+ * failed and unread only from one the list shows (`isRow`), so a thread nobody can open never
+ * keeps a dot lit. Null when it has none. Runs on every streamed update, so the row lookup waits
+ * until there is something unseen.
  */
 function shellActivity<Shell extends BotActivityShell>(
   shell: Shell,
   isRow: (shell: Shell) => boolean,
 ): BotActivity | null {
-  const working = isThreadWorking(shell);
+  const working = isThreadWorking(shell) || shell.source?.crewWorking === true;
   // A server without visit tracking never reads as unseen.
   const visits = shell.lastVisitedAt !== undefined;
   const failed = visits && hasUnseenFailure(shell);
@@ -496,14 +516,14 @@ function shellActivity<Shell extends BotActivityShell>(
 /**
  * Activity per environment's bot, keyed by `botNeedsYouKey`. Bots with nothing going on are
  * left out. Failed and unread come only from list rows (`listRowThreadKeys`); a project
- * manager's thread counts for its manager.
+ * manager's thread counts for its manager, and a project's copies for each bot owning one.
  */
 export function botActivityByBot(
   shells: ReadonlyArray<BotActivityShell>,
   projects: ReadonlyArray<BotOwnedProject>,
   rowKeys: ReadonlySet<string>,
 ): ReadonlyMap<string, BotActivity> {
-  const ownerKey = createThreadBotKeyResolver(projects);
+  const ownerKeys = createThreadBotKeyResolver(projects);
   const isRow = (shell: BotActivityShell) =>
     headquartersProjectId(shell.id) === null && rowKeys.has(shellKey(shell));
   const activity = new Map<string, BotActivity>();
@@ -511,9 +531,7 @@ export function botActivityByBot(
     if (shell.archivedAt !== null) continue;
     const next = shellActivity(shell, isRow);
     if (next === null) continue;
-    const key = ownerKey(shell);
-    if (key === undefined) continue;
-    activity.set(key, mergeActivity(activity.get(key), next));
+    for (const key of ownerKeys(shell)) activity.set(key, mergeActivity(activity.get(key), next));
   }
   return activity;
 }
@@ -671,15 +689,15 @@ export function countHiddenNeedsYou(input: {
       )
       .map((project) => `${project.environmentId}:${project.id}`),
   );
-  const ownerKey = createThreadBotKeyResolver(input.projects);
+  const ownerKeys = createThreadBotKeyResolver(input.projects);
   let count = 0;
   for (const shell of input.shells) {
     const projectKey = `${shell.environmentId}:${shell.projectId}`;
     if (input.managedProjectKeys.has(projectKey)) continue;
     // A bot never shows its project managers' threads.
-    const owner = headquartersProjectId(shell.id) === null ? ownerKey(shell) : undefined;
-    if (owner !== undefined && pinnedBots.has(owner)) continue;
-    if (owner !== undefined || unpinnedManagers.has(projectKey)) count += 1;
+    const owners = headquartersProjectId(shell.id) === null ? ownerKeys(shell) : [];
+    if (owners.some((owner) => pinnedBots.has(owner))) continue;
+    if (owners.length > 0 || unpinnedManagers.has(projectKey)) count += 1;
   }
   return count;
 }

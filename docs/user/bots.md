@@ -195,7 +195,10 @@ feature lead.
 The bot list sits at the left edge of the window: your pinned bots, then your pinned project
 managers, each with its latest message and how long ago it came. **Needs you** marks one waiting on
 you, a blue dot one that's working, and a plain dot before the time a finished run you haven't
-opened. They scroll above a group pinned to the bottom: **Bots**, **Automations**, **Pull
+opened. Needs you counts only asks you can answer now in threads your tag filter shows, so a settled
+thread, one snoozed until later, or one on a machine that isn't connected doesn't count. A bot stays working
+while a feature's crew is still at it, and an ask shows on every bot that owns a copy of its project
+and on its manager. They scroll above a group pinned to the bottom: **Bots**, **Automations**, **Pull
 requests**, an **Update** entry while a desktop update is available, downloading, ready to restart
 or failed, then the environment filter, **Usage** and **Settings**. To check for an update by hand,
 use **Settings → About** or the app menu.
@@ -305,15 +308,14 @@ to use the Settings one. An imported role brings its fallback model with it.
 
 ## Feature threads
 
-A feature shows in the sidebar as one row, titled by the feature, with the crew members its lead
-has handed work to on its third line. Clicking the row opens the thread waiting on you if there is
-one, otherwise the feature's lead. A thread of the feature that
-waits on you also shows under the row. The **Crew** tab in the right panel lists the lead and each
+A feature shows in the sidebar as one row, titled by the feature. Its child features fold into it.
+Clicking the row opens the thread waiting on you if there is one, otherwise the feature's lead. A
+thread of the feature or one of its children that waits on you also shows under the row. The **Crew** tab in the right panel lists the lead and each
 crew member's thread with its state, plus the feature's branch and pull request; a member handed
 work twice shows as **Planner · try 2**. Subagents a crew member starts stay inside its thread.
 
-Requests a bot handed on through its older crew tools share one row titled by the request, with
-the crew members it went through; its first role is its lead. On mobile, the count on the row
+Requests a bot handed on through its older crew tools share one row titled by the request; its
+first role is its lead. On mobile, the count on the row
 opens a menu of the crew.
 
 The mobile app runs features, and edits workflows and roles in **Settings → Workflows and roles**. The bot button in the thread list header opens the bot's headquarters. With more than one bot it also

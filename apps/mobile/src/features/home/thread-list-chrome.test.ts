@@ -150,7 +150,7 @@ describe("buildBotSwitcherMenu", () => {
   it("lists only pinned bots, then pinned managers, keeping an unpinned active bot", () => {
     const idle = bot("name:idle", "Idle", "sleepy", false);
     const openManager = vi.fn();
-    const manager = { key: "env:web", title: "web" };
+    const manager = { key: "env:web", title: "web", needsYou: 0 };
     const menu = buildBotSwitcherMenu({
       ...places,
       bots: [captain, idle, social],
@@ -183,6 +183,23 @@ describe("buildBotSwitcherMenu", () => {
     expect(unpinnedMenu.items[0]).toMatchObject({ key: "projects", state: "off" });
     unpinnedMenu.items[0]!.onPress();
     expect(showProjects).toHaveBeenCalledOnce();
+  });
+
+  it("shows what waits on a manager under its name, else that it's a project manager", () => {
+    const menu = buildBotSwitcherMenu({
+      ...places,
+      bots: [captain],
+      active: captain,
+      managers: [
+        { key: "env:web", title: "web", needsYou: 1 },
+        { key: "env:api", title: "api", needsYou: 0 },
+      ],
+      needsYou: new Map(),
+    });
+    expect(menu.items.filter((item) => item.key.startsWith("manager:"))).toMatchObject([
+      { title: "web", subtitle: "1 needs you" },
+      { title: "api", subtitle: "Project manager" },
+    ]);
   });
 
   it("leaves a bot with nothing waiting without a subtitle", () => {
