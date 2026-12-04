@@ -1,4 +1,8 @@
-import { threadAsksYou, threadNeedsYouKind } from "@t3tools/client-runtime/state/crew-board";
+import {
+  nextAskWakeAt,
+  threadAsksYouNow,
+  threadNeedsYouKind,
+} from "@t3tools/client-runtime/state/crew-board";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { Atom } from "effect/reactivity";
 
@@ -8,11 +12,23 @@ let previousKey = "";
 let previous: ReadonlyArray<EnvironmentThreadShell> = [];
 
 /**
- * Threads asking you something (`threadAsksYou`): approvals, questions and plans ready for
- * review. The same array comes back until that set changes, so readers skip streamed updates.
+ * Threads asking you something now (`threadAsksYouNow`): approvals, questions and plans ready
+ * for review, in threads the lists show. The same array comes back until that set changes, so
+ * readers skip streamed updates.
  */
 export const needsYouThreadsAtom = Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
-  const waiting = get(environmentThreadShells.threadShellsAtom).filter(threadAsksYou);
+  const shells = get(environmentThreadShells.visibleThreadShellsAtom);
+  const evaluatedAt = Date.now();
+  const now = new Date(evaluatedAt).toISOString();
+  const waiting = shells.filter((shell) => threadAsksYouNow(shell, now));
+  // A snooze ending changes no shell, so re-read when the earliest hidden ask wakes. setTimeout
+  // fires at once past a signed 32-bit delay; a far wake re-arms instead.
+  const wakeAt = nextAskWakeAt(shells, now);
+  if (wakeAt !== null) {
+    const delay = Math.min(Date.parse(wakeAt) - evaluatedAt + 1, 2_147_483_647);
+    const timer = setTimeout(() => get.refreshSelf(), delay);
+    get.addFinalizer(() => clearTimeout(timer));
+  }
   const key = waiting
     .map(
       (shell) =>

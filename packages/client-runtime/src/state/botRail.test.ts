@@ -218,6 +218,43 @@ describe("pins", () => {
       }),
     ).toBe(4);
   });
+
+  it("leaves an ask out of the badge when a pinned bot owns a sibling copy", () => {
+    const bots = buildLogicalBots([
+      {
+        environmentId: local,
+        bots: [bot("bot-shown", "Shown", 0), { ...bot("bot-hidden", "Hidden", 1), pinned: false }],
+      },
+    ]);
+    const projects = [
+      { environmentId: local, id: ProjectId.make("shared"), botId: "bot-shown" },
+      {
+        environmentId: remote,
+        id: ProjectId.make("shared"),
+        botId: null,
+        remoteBot: { environmentId: local, botId: "bot-hidden", name: "Hidden", homeLabel: "Mac" },
+        remoteManager: {
+          environmentId: local,
+          projectId: ProjectId.make("shared"),
+          homeLabel: "Mac",
+        },
+      },
+      { environmentId: local, id: ProjectId.make("alone"), botId: "bot-hidden" },
+    ];
+    const shells = [
+      { environmentId: remote, id: "a", projectId: ProjectId.make("shared") },
+      { environmentId: local, id: "b", projectId: ProjectId.make("alone") },
+    ];
+    expect(
+      countHiddenNeedsYou({
+        bots,
+        projects,
+        shells,
+        managedProjectKeys: new Set(),
+        managerEnvironmentIds: new Set(),
+      }),
+    ).toBe(1);
+  });
 });
 
 describe("railProjectKeys", () => {
@@ -521,6 +558,58 @@ describe("logicalBotProjectKeys", () => {
     }
   });
 
+  it("includes sibling copies of a project another bot owns", () => {
+    const copies = [
+      { environmentId: local, id: "shared", botId: "bot-social" },
+      // The remote copy keeps its manager on the local one, under another bot.
+      {
+        environmentId: remote,
+        id: "shared-copy",
+        botId: "bot-finance",
+        remoteManager: {
+          environmentId: local,
+          projectId: ProjectId.make("shared"),
+          homeLabel: "Mac",
+        },
+      },
+      // Two checkouts on one machine aren't linked, so they stay apart.
+      { environmentId: local, id: "checkout-2", botId: CAPTAIN_ID },
+      // A copy naming one this client can't see joins nothing.
+      {
+        environmentId: remote,
+        id: "orphan",
+        botId: "bot-social-2",
+        remoteManager: {
+          environmentId: EnvironmentId.make("unseen"),
+          projectId: ProjectId.make("shared"),
+          homeLabel: "Elsewhere",
+        },
+      },
+    ];
+    const social = bots[1]!;
+    const finance = bots.find((entry) => entry.name === "Finance")!;
+    const captain = bots[0]!;
+    expect([...logicalBotProjectKeys(social, bots, copies)].sort()).toEqual([
+      "local:shared",
+      "remote:shared-copy",
+    ]);
+    expect([...logicalBotProjectKeys(finance, bots, copies)].sort()).toEqual([
+      "local:shared",
+      "remote:shared-copy",
+    ]);
+    expect([...logicalBotProjectKeys(captain, bots, copies)]).toEqual(["local:checkout-2"]);
+    expect([...logicalBotProjectKeys(bots[4]!, bots, copies)]).toEqual(["remote:orphan"]);
+    // Ownership stays per copy.
+    const lists = logicalBotProjectLists(
+      social,
+      bots,
+      copies,
+      new Set([local, remote]),
+      new Set([local]),
+    );
+    expect(lists.owned.map((project) => project.id)).toEqual(["shared"]);
+  });
+
   it("splits an entry's projects into owned, addable on linked machines, and without bots", () => {
     const vps = EnvironmentId.make("vps");
     const withVps = [...projects, { environmentId: vps, id: "omni" }];
@@ -663,9 +752,11 @@ describe("bot activity", () => {
         readonly member: string;
       };
       readonly createdAt?: string;
+      readonly crewWorking?: boolean;
     } = {},
   ) => ({
     environmentId: local,
+    source: { crewWorking: row.crewWorking },
     id: ThreadId.make(id),
     projectId: ProjectId.make(projectId),
     title: id,
@@ -856,6 +947,64 @@ describe("bot activity", () => {
         [`${local}:p-loose`, `${local}:p-social`],
       ),
     ).toBe(3);
+  });
+
+  it("stays working while a lead's crew is still at it, and reads done once nothing is in flight", () => {
+    const featureA = { feature: { id: "f-a", title: "A" } };
+    const featureB = { feature: { id: "f-b", title: "B" } };
+    // Feature A finished and nobody has looked; feature B's lead is idle while its crew works.
+    const inFlight = activityOf([
+      shell("lead-a", "p-social", finished, before, featureA),
+      shell("lead-b", "p-social", finished, after, { ...featureB, crewWorking: true }),
+    ]);
+    const key = botNeedsYouKey(local, "bot-social");
+    expect(inFlight.get(key)).toEqual({ failed: false, working: true, unread: true });
+    expect(botRailSignal(0, inFlight.get(key))).toEqual({ kind: "working" });
+
+    const settled = activityOf([
+      shell("lead-a", "p-social", finished, before, featureA),
+      shell("lead-b", "p-social", finished, after, { ...featureB, crewWorking: false }),
+    ]);
+    expect(botRailSignal(0, settled.get(key))).toEqual({ kind: "unread" });
+  });
+
+  it("reads a lead that stopped short with no crew at work as not working", () => {
+    const activity = activityOf([
+      shell("lead", "p-social", finished, after, { feature: { id: "f-1", title: "Feature" } }),
+    ]);
+    expect(activity.get(botNeedsYouKey(local, "bot-social"))).toBeUndefined();
+  });
+
+  it("shows a manager working while a feature in its project has crew at work", () => {
+    const shells = [
+      shell("lead", "p-loose", finished, after, {
+        feature: { id: "f-1", title: "Feature" },
+        crewWorking: true,
+      }),
+    ];
+    const byProject = activityByProject(shells, listRowThreadKeys(shells, new Set()));
+    expect(activityForProjects(byProject, [`${local}:p-loose`])?.working).toBe(true);
+  });
+
+  it("lights every owner of a project's copies", () => {
+    const shared = [
+      { environmentId: local, id: ProjectId.make("p-social"), botId: "bot-social" },
+      {
+        environmentId: remote,
+        id: ProjectId.make("p-social"),
+        botId: CAPTAIN_ID,
+        remoteManager: {
+          environmentId: local,
+          projectId: ProjectId.make("p-social"),
+          homeLabel: "Mac",
+        },
+      },
+    ];
+    const shells = [{ ...shell("working", "p-social", running, before), environmentId: remote }];
+    const activity = botActivityByBot(shells, shared, listRowThreadKeys(shells, new Set()));
+    expect([...activity.keys()].sort()).toEqual(
+      [botNeedsYouKey(local, "bot-social"), botNeedsYouKey(remote, CAPTAIN_ID)].sort(),
+    );
   });
 
   it("merges per rail entry", () => {

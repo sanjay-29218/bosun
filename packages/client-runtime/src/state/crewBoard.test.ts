@@ -30,11 +30,13 @@ import {
   groupFeaturesByColumn,
   matchesFeatureSearch,
   nestFeatureChildren,
+  nextAskWakeAt,
   oldestAsk,
   threadAsksYou,
+  threadAsksYouNow,
   threadBoardColumn,
   threadsByFeature,
-  type AskShell,
+  type AskNowShell,
   type BoardThreadShell,
   type EnvironmentFeatureCard,
   type NeedsYouShell,
@@ -461,8 +463,8 @@ describe("drag and actions", () => {
 
 const askShell = (
   id: string,
-  overrides: Partial<AskShell> = {},
-): AskShell & { readonly projectId: ProjectId } => ({
+  overrides: Partial<AskNowShell> = {},
+): AskNowShell & { readonly projectId: ProjectId } => ({
   ...shell(id),
   projectId,
   runtime: null,
@@ -476,14 +478,15 @@ const settledRun = {
   runId: RunId.make("run-1"),
   status: "completed" as const,
 };
-const planReady: Partial<AskShell> = {
+const planReady: Partial<AskNowShell> = {
   interactionMode: "plan",
   hasActionableProposedPlan: true,
   latestRun: settledRun,
 };
-const nestedSubagent: Partial<AskShell> = {
+const nestedSubagent: Partial<AskNowShell> = {
   lineage: { relationshipToParent: "subagent" },
 };
+const now = "2026-10-05T12:00:00.000Z";
 
 describe("countNeedsYouByBot", () => {
   it("counts waiting threads under the bot that owns their project", () => {
@@ -507,6 +510,7 @@ describe("countNeedsYouByBot", () => {
         { environmentId, id: loose },
         { environmentId: other, id: social, botId: "bot:social" },
       ],
+      now,
     );
     expect(Object.fromEntries(counts)).toEqual({
       [botNeedsYouKey(environmentId, "bot:social")]: 2,
@@ -524,6 +528,7 @@ describe("countNeedsYouByBot", () => {
         },
       ],
       [{ environmentId, id: scratch }],
+      now,
     );
     expect(Object.fromEntries(counts)).toEqual({
       [botNeedsYouKey(environmentId, "bot:social")]: 1,
@@ -593,19 +598,38 @@ describe("threadAsksYou", () => {
 describe("oldestAsk", () => {
   it("opens the ask that has waited longest, plan reviews included", () => {
     expect(
-      oldestAsk([
-        askShell("late-approval", { hasPendingApprovals: true, updatedAt: "2026-10-03" }),
-        askShell("plan", { ...planReady, updatedAt: "2026-10-02" }),
-        // Its coordinator answers it, so ⌘⇧Y skips it as the badge does.
-        askShell("child-question", {
-          ...nestedSubagent,
-          hasPendingUserInput: true,
-          updatedAt: "2026-10-01",
-        }),
-        askShell("idle", { updatedAt: "2026-09-01" }),
-      ])?.id,
+      oldestAsk(
+        [
+          askShell("late-approval", { hasPendingApprovals: true, updatedAt: "2026-10-03" }),
+          askShell("plan", { ...planReady, updatedAt: "2026-10-02" }),
+          // Its coordinator answers it, so ⌘⇧Y skips it as the badge does.
+          askShell("child-question", {
+            ...nestedSubagent,
+            hasPendingUserInput: true,
+            updatedAt: "2026-10-01",
+          }),
+          askShell("idle", { updatedAt: "2026-09-01" }),
+        ],
+        now,
+      )?.id,
     ).toBe("plan");
-    expect(oldestAsk([askShell("idle")])).toBeNull();
+    expect(oldestAsk([askShell("idle")], now)).toBeNull();
+  });
+
+  it("skips a settled ask", () => {
+    expect(
+      oldestAsk(
+        [
+          askShell("settled", {
+            ...planReady,
+            settledOverride: "settled",
+            updatedAt: "2026-09-01",
+          }),
+          askShell("approval", { hasPendingApprovals: true, updatedAt: "2026-10-03" }),
+        ],
+        now,
+      )?.id,
+    ).toBe("approval");
   });
 });
 
@@ -620,6 +644,7 @@ describe("asks per bot and project", () => {
         askShell("crew", { ...nestedSubagent, hasPendingApprovals: true }),
       ],
       owned,
+      now,
     );
     expect(Object.fromEntries(counts)).toEqual({
       [botNeedsYouKey(environmentId, "bot:social")]: 2,
@@ -630,25 +655,215 @@ describe("asks per bot and project", () => {
     const counts = countNeedsYouByBot(
       [askShell(projectHeadquartersThreadId(projectId), { hasPendingApprovals: true })],
       owned,
+      now,
     );
     expect(counts.size).toBe(0);
   });
 
   it("counts asks per project, the manager's own and projects with no bot included", () => {
     const loose = ProjectId.make("loose");
-    const counts = countNeedsYouByProject([
-      askShell(projectHeadquartersThreadId(projectId), { hasPendingUserInput: true }),
-      askShell("plan", planReady),
-      askShell("idle"),
-      { ...askShell("loose", { hasPendingApprovals: true }), projectId: loose },
-      {
-        ...askShell("loose-child", { ...nestedSubagent, hasPendingUserInput: true }),
-        projectId: loose,
-      },
-    ]);
+    const counts = countNeedsYouByProject(
+      [
+        askShell(projectHeadquartersThreadId(projectId), { hasPendingUserInput: true }),
+        askShell("plan", planReady),
+        askShell("idle"),
+        { ...askShell("loose", { hasPendingApprovals: true }), projectId: loose },
+        {
+          ...askShell("loose-child", { ...nestedSubagent, hasPendingUserInput: true }),
+          projectId: loose,
+        },
+      ],
+      now,
+    );
     expect(Object.fromEntries(counts)).toEqual({
       [`${environmentId}:${projectId}`]: 2,
       [`${environmentId}:${loose}`]: 1,
+    });
+  });
+});
+
+describe("threadAsksYouNow", () => {
+  const snoozed = {
+    snoozedAt: "2026-10-05T10:00:00.000Z",
+    snoozedUntil: "2026-10-05T13:00:00.000Z",
+  };
+
+  it("a settled thread's plan or question doesn't count", () => {
+    expect(
+      threadAsksYouNow(askShell("plan", { ...planReady, settledOverride: "settled" }), now),
+    ).toBe(false);
+    expect(
+      threadAsksYouNow(
+        askShell("question", { hasPendingUserInput: true, settledOverride: "settled" }),
+        now,
+      ),
+    ).toBe(false);
+    // Unsettling brings it back.
+    expect(
+      threadAsksYouNow(askShell("plan", { ...planReady, settledOverride: "active" }), now),
+    ).toBe(true);
+    expect(threadAsksYouNow(askShell("plan", { ...planReady, settledOverride: null }), now)).toBe(
+      true,
+    );
+  });
+
+  it("drops a settled run's leftover link card, which waits until the person writes", () => {
+    const leftover = askShell("cleanup", {
+      settledOverride: "settled",
+      latestRun: settledRun,
+      latestUserMessageAt: null,
+      hasPendingUserInput: true,
+    });
+    expect(threadAsksYou(leftover)).toBe(true);
+    expect(threadAsksYouNow(leftover, now)).toBe(false);
+  });
+
+  it("a snoozed old question waits for its wake", () => {
+    const question = askShell("question", {
+      ...snoozed,
+      hasPendingUserInput: true,
+      pendingUserInputAt: "2026-10-05T09:00:00.000Z",
+    });
+    expect(threadAsksYouNow(question, now)).toBe(false);
+    expect(threadAsksYouNow(question, "2026-10-05T13:00:00.000Z")).toBe(true);
+    // Unsnoozing brings it back.
+    expect(threadAsksYouNow({ ...question, snoozedUntil: null, snoozedAt: null }, now)).toBe(true);
+  });
+
+  it("counts an approval or a newer question in a snoozed thread", () => {
+    expect(
+      threadAsksYouNow(askShell("approval", { ...snoozed, hasPendingApprovals: true }), now),
+    ).toBe(true);
+    expect(
+      threadAsksYouNow(
+        askShell("new-question", {
+          ...snoozed,
+          hasPendingUserInput: true,
+          pendingUserInputAt: "2026-10-05T11:00:00.000Z",
+        }),
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("counts only threads on a connected machine", () => {
+    const approval = askShell("approval", { hasPendingApprovals: true });
+    expect(threadAsksYouNow({ ...approval, connectionPhase: "connected" }, now)).toBe(true);
+    expect(threadAsksYouNow(approval, now)).toBe(true);
+    for (const phase of ["reconnecting", "offline", "error", "connecting"] as const) {
+      expect(threadAsksYouNow({ ...approval, connectionPhase: phase }, now)).toBe(false);
+    }
+  });
+
+  it("nextAskWakeAt is the earliest hidden wake", () => {
+    const old = { hasPendingUserInput: true, pendingUserInputAt: "2026-10-05T09:00:00.000Z" };
+    expect(
+      nextAskWakeAt(
+        [
+          askShell("later", { ...old, ...snoozed, snoozedUntil: "2026-10-05T15:00:00.000Z" }),
+          askShell("sooner", { ...old, ...snoozed }),
+          // Already counts, so nothing to wake.
+          askShell("approval", {
+            ...snoozed,
+            hasPendingApprovals: true,
+            snoozedUntil: "2026-10-05T12:30:00.000Z",
+          }),
+          // Settled stays hidden after its snooze.
+          askShell("settled", {
+            ...old,
+            ...snoozed,
+            settledOverride: "settled",
+            snoozedUntil: "2026-10-05T12:10:00.000Z",
+          }),
+          askShell("idle", { ...snoozed, snoozedUntil: "2026-10-05T12:05:00.000Z" }),
+        ],
+        now,
+      ),
+    ).toBe("2026-10-05T13:00:00.000Z");
+    expect(nextAskWakeAt([askShell("approval", { hasPendingApprovals: true })], now)).toBeNull();
+  });
+});
+
+describe("asks across a project's copies", () => {
+  const mac = EnvironmentId.make("mac");
+  const vps = EnvironmentId.make("vps");
+  const omni = ProjectId.make("omni-mono");
+  const captain = botNeedsYouKey(mac, "bot:captain");
+
+  it("counts the omni-mono shape once for Captain and once for its manager, and not once settled", () => {
+    // The VPS copy names Captain on the Mac as its owner.
+    const projects = [
+      {
+        environmentId: vps,
+        id: omni,
+        botId: null,
+        remoteBot: { environmentId: mac, botId: "bot:captain", name: "Captain", homeLabel: "Mac" },
+      },
+    ];
+    const real = {
+      ...askShell("approval", { environmentId: vps, hasPendingApprovals: true }),
+      projectId: omni,
+    };
+    const leftover = {
+      ...askShell("daily-cleanup", {
+        environmentId: vps,
+        settledOverride: "settled",
+        latestRun: settledRun,
+        latestUserMessageAt: null,
+        hasPendingUserInput: true,
+      }),
+      projectId: omni,
+    };
+    expect(Object.fromEntries(countNeedsYouByBot([real, leftover], projects, now))).toEqual({
+      [captain]: 1,
+    });
+    expect(Object.fromEntries(countNeedsYouByProject([real, leftover], now))).toEqual({
+      [`${vps}:${omni}`]: 1,
+    });
+    expect(countNeedsYouByBot([leftover], projects, now).size).toBe(0);
+    expect(countNeedsYouByProject([leftover], now).size).toBe(0);
+  });
+
+  it("counts a shared project's ask on each owner, once", () => {
+    const projects = [
+      { environmentId: mac, id: omni, botId: "bot:captain" },
+      // The VPS copy keeps its manager on the Mac's copy, under another bot.
+      {
+        environmentId: vps,
+        id: omni,
+        botId: "bot:ops",
+        remoteManager: { environmentId: mac, projectId: omni, homeLabel: "Mac" },
+      },
+      // A third copy owned by Captain again, through remoteBot.
+      {
+        environmentId: EnvironmentId.make("laptop"),
+        id: omni,
+        botId: null,
+        remoteBot: { environmentId: mac, botId: "bot:captain", name: "Captain", homeLabel: "Mac" },
+        remoteManager: { environmentId: mac, projectId: omni, homeLabel: "Mac" },
+      },
+    ];
+    const counts = countNeedsYouByBot(
+      [
+        {
+          ...askShell("vps-ask", { environmentId: vps, hasPendingApprovals: true }),
+          projectId: omni,
+        },
+        // A headquarters belongs to its own bot only.
+        {
+          ...askShell(botHeadquartersThreadId("bot:ops"), {
+            environmentId: vps,
+            hasPendingApprovals: true,
+          }),
+          projectId: omni,
+        },
+      ],
+      projects,
+      now,
+    );
+    expect(Object.fromEntries(counts)).toEqual({
+      [captain]: 1,
+      [botNeedsYouKey(vps, "bot:ops")]: 2,
     });
   });
 });

@@ -10,7 +10,7 @@ import { toastManager } from "../ui/toast";
  * rule. It reads the shells every client already has, so it needs no request.
  */
 export function openNextNeedsYou(navigate: ReturnType<typeof useNavigate>): void {
-  const oldest = oldestAsk(appAtomRegistry.get(needsYouThreadsAtom));
+  const oldest = oldestAsk(appAtomRegistry.get(needsYouThreadsAtom), new Date().toISOString());
   if (oldest === null) {
     toastManager.add({ id: "needs-you-next", title: "Nothing needs you", timeout: 1500 });
     return;

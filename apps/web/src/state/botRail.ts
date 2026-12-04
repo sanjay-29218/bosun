@@ -182,16 +182,27 @@ const botListAtom = Atom.make((get): BotListState => {
 const sameCounts = (left: ReadonlyMap<string, number>, right: ReadonlyMap<string, number>) =>
   left.size === right.size && [...right].every(([key, count]) => left.get(key) === count);
 
-/** Asks waiting on you per environment's bot, keyed by `botNeedsYouKey`. */
-const needsYouByBotAtom = Atom.make((get): ReadonlyMap<string, number> => {
-  const next = countNeedsYouByBot(get(needsYouThreadsAtom), get(environmentProjects.projectsAtom));
-  const previous = Option.getOrNull(get.self<ReadonlyMap<string, number>>());
-  return previous !== null && sameCounts(previous, next) ? previous : next;
-}).pipe(Atom.withLabel("web-bot-rail:needs-you"));
+/**
+ * Asks waiting on you per environment's bot, keyed by `botNeedsYouKey`, from threads on the
+ * environments `environmentKey` lists (comma-separated; empty for all), as the lists filter them.
+ */
+const needsYouByBotAtom = Atom.family((environmentKey: string) =>
+  Atom.make((get): ReadonlyMap<string, number> => {
+    const shown = environmentKey === "" ? null : new Set(environmentKey.split(","));
+    const shells = get(needsYouThreadsAtom);
+    const next = countNeedsYouByBot(
+      shown === null ? shells : shells.filter((shell) => shown.has(shell.environmentId)),
+      get(environmentProjects.projectsAtom),
+      new Date().toISOString(),
+    );
+    const previous = Option.getOrNull(get.self<ReadonlyMap<string, number>>());
+    return previous !== null && sameCounts(previous, next) ? previous : next;
+  }).pipe(Atom.withLabel("web-bot-rail:needs-you")),
+);
 
 /** Asks waiting on you per project, keyed by `${environmentId}:${projectId}`, for managers. */
 const needsYouByProjectAtom = Atom.make((get): ReadonlyMap<string, number> => {
-  const next = countNeedsYouByProject(get(needsYouThreadsAtom));
+  const next = countNeedsYouByProject(get(needsYouThreadsAtom), new Date().toISOString());
   const previous = Option.getOrNull(get.self<ReadonlyMap<string, number>>());
   return previous !== null && sameCounts(previous, next) ? previous : next;
 }).pipe(Atom.withLabel("web-bot-rail:needs-you-by-project"));
@@ -274,12 +285,17 @@ const onShownEnvironments = <Value>(
         ),
       );
 
-/** Threads waiting on you per rail entry key, on the environments the filter shows. */
+/**
+ * Threads waiting on you per rail entry key, from threads on the environments the filter shows,
+ * as the thread list and project managers filter them.
+ */
 export function useNeedsYouByLogicalBot(): ReadonlyMap<string, number> {
-  const counts = useAtomValue(needsYouByBotAtom);
-  const bots = useLogicalBots();
   const environmentFilter = useEnvironmentFilter();
-  return countNeedsYouByLogicalBot(bots, onShownEnvironments(counts, environmentFilter));
+  const counts = useAtomValue(
+    needsYouByBotAtom(environmentFilter === null ? "" : [...environmentFilter].sort().join(",")),
+  );
+  const bots = useLogicalBots();
+  return countNeedsYouByLogicalBot(bots, counts);
 }
 
 /** Activity per rail entry key, on the environments the filter shows. */
