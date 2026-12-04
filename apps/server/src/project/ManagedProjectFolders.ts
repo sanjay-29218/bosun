@@ -3,6 +3,7 @@ import {
   GitCommandError,
   type GitManagerServiceError,
   ProjectId,
+  type ProjectScript,
   type ThreadId,
   VcsProcessSpawnError,
 } from "@t3tools/contracts";
@@ -152,6 +153,7 @@ export class ManagedProjectFolders extends Context.Service<
       readonly name: string;
       /** The owning bot; none when omitted or null. */
       readonly botId?: string | null;
+      readonly scripts?: readonly ProjectScript[];
     }) => Effect.Effect<
       {
         readonly projectId: ProjectId;
@@ -609,6 +611,7 @@ const make = Effect.gen(function* () {
         title: input.name,
         workspaceRoot,
         ...(input.botId === undefined ? {} : { botId: input.botId }),
+        ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
       })
       .pipe(
         // Re-check ownership before deleting rejected creations; interruption after commit or conflicts can leave an owner.

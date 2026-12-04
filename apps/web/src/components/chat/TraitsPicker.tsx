@@ -21,7 +21,7 @@ import {
   isClaudeUltrathinkPrompt,
   resolveSelectableModel,
 } from "@t3tools/shared/model";
-import { msg, useMessages } from "gt-react";
+import { msg, useMessages, type Msg } from "gt-react";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { useComposerDraftStore, DraftId } from "../../composerDraftStore";
 import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../../providerModels";
@@ -39,11 +39,11 @@ export function readPromptUltrathink(prompt: string): PromptUltrathink {
   return isClaudeUltrathinkPrompt(prompt.replace(/^Ultrathink:\s*/i, "")) ? "body" : "prefix";
 }
 
-const SAVED_OPTION_LABELS: Readonly<Record<string, string>> = {
-  agent: msg("Agent", { $context: "model option name" }),
-  effort: msg("Effort", { $context: "model option name" }),
+const SAVED_OPTION_LABELS: Readonly<Record<string, string | Msg>> = {
+  agent: msg({ context: "model option name" })`Agent`,
+  effort: msg({ context: "model option name" })`Effort`,
   reasoningEffort: msg("Reasoning effort"),
-  variant: msg("Reasoning", { $context: "model option name" }),
+  variant: msg({ context: "model option name" })`Reasoning`,
 };
 
 function savedOptionLabel(id: string, resolve: MessageResolver): string {

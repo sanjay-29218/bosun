@@ -12,6 +12,7 @@ import {
   SCRIPT_RUN_COMMAND_PATTERN,
   type ThreadEnvMode,
 } from "@t3tools/contracts";
+import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -25,6 +26,7 @@ export interface ProjectCreateCommand {
   readonly projectId: ProjectId;
   readonly title: string;
   readonly workspaceRoot: string;
+  readonly defaultModelSelection?: ModelSelection | null;
   readonly scripts?: ReadonlyArray<ProjectScript>;
   /** The owning bot, none when omitted or null; the caller has checked it exists. */
   readonly botId?: string | null;
@@ -175,7 +177,7 @@ export function planProjectCommand(input: {
           projectId: command.projectId,
           title: command.title,
           workspaceRoot: command.workspaceRoot,
-          defaultModelSelection: null,
+          defaultModelSelection: command.defaultModelSelection ?? null,
           faviconPath: null,
           projectIcon: null,
           scripts: command.scripts ?? [],
@@ -194,7 +196,7 @@ export function planProjectCommand(input: {
       if (project === undefined) return missingProject();
       if (
         command.projectIcon?.kind === "monogram" &&
-        Array.from(monogramSegmenter.segment(command.projectIcon.text)).length > 2
+        countProjectMonogramGraphemes(command.projectIcon.text, monogramSegmenter) > 2
       ) {
         return invariant("Project monograms must contain at most two characters.");
       }

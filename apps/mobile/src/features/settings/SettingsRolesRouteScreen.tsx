@@ -26,7 +26,7 @@ export function SettingsRolesRouteScreen() {
   );
   return (
     <>
-      <SettingsScreen title={gt("Roles")} menus={[environmentMenu]}>
+      <SettingsScreen title={gt`Roles`} menus={[environmentMenu]}>
         <ScreenScrollView
           className="flex-1"
           contentInsetAdjustmentBehavior="automatic"

@@ -8,7 +8,7 @@ import {
 } from "@t3tools/client-runtime/state/library";
 import { useAtomValue } from "@effect/atom-react";
 import { type EnvironmentId, libraryImportState, type WorkflowConfig } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
 import { memo, useState } from "react";
@@ -78,7 +78,7 @@ export function LibraryList({ kind }: { readonly kind: "workflow" | "role" }) {
             environmentLabel={environmentLabel(entry.environmentId)}
           />
         ));
-  const title = kind === "workflow" ? gt("Workflows") : gt("Roles");
+  const title = kind === "workflow" ? gt`Workflows` : gt`Roles`;
   return (
     <SettingsSection title={title} hideTitle>
       {rows.length > 0 ? (
@@ -119,9 +119,13 @@ export function LibraryList({ kind }: { readonly kind: "workflow" | "role" }) {
 
 const crewLabel = (workflow: WorkflowConfig, resolve: MessageResolver) =>
   resolve(
-    msg("{count, plural, one {{count} crew role} other {{count} crew roles}}", {
-      count: workflow.crewRoleIds.length,
-    }),
+    msg`${plural(
+      { count: workflow.crewRoleIds.length },
+      {
+        one: part`${{ count: workflow.crewRoleIds.length }} crew role`,
+        other: part`${{ count: workflow.crewRoleIds.length }} crew roles`,
+      },
+    )}`,
   );
 
 const ROW_CLASS =
@@ -218,7 +222,7 @@ const RoleRow = memo(function RoleRow({
       {/* Above the row's link, so a toggle doesn't open the role. */}
       <span className="relative flex">
         <Switch
-          aria-label={gt("New features use {name}", { name: role.name })}
+          aria-label={gt`New features use ${{ name: role.name }}`}
           checked={role.enabled}
           disabled={!canEdit || saving}
           onCheckedChange={(enabled) => {

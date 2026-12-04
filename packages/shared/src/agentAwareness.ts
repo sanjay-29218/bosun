@@ -113,6 +113,7 @@ export interface ProjectThreadAwarenessV2Input {
     | "activityRunStatus"
     | "crewWorking"
     | "feature"
+    | "delegatedFrom"
     | "id"
     | "lineage"
     | "latestRunBackgroundWake"
@@ -150,6 +151,10 @@ export function projectThreadAwarenessV2(
     phase === "completed" &&
     (thread.latestRunStopRequested === true || !threadCompletionNotifies(thread))
   ) {
+    return null;
+  }
+  // Like a local subagent's, a linked environment's task outcome reaches the user through its parent.
+  if (thread.delegatedFrom != null && (phase === "completed" || phase === "failed")) {
     return null;
   }
   // Resolve the phase first so live or waiting work stays visible after settlement.

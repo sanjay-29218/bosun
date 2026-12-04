@@ -34,7 +34,7 @@ import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
-import { stoppedAnswering } from "../peer/PeerMcpClient.ts";
+import { transportFailure } from "../peer/PeerMcpClient.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -215,7 +215,7 @@ interface Behavior {
 }
 
 // What the transport fails with when the answer never comes back.
-const lostAnswer = stoppedAnswering;
+const lostAnswer = transportFailure.replyLost;
 
 const automation = (title: string, schedule: ScheduledTaskUpsertInput["schedule"]) =>
   ({

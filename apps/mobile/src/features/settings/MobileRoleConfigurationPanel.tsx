@@ -115,7 +115,7 @@ function Editor(props: {
   return (
     <View className="gap-2 rounded-xl border border-border-subtle p-3">
       <Text className="text-sm font-t3-medium text-foreground">
-        {props.role?.name ?? gt("New role")}
+        {props.role?.name ?? gt`New role`}
       </Text>
       {props.role === null ? null : (
         <MobileImportBanner
@@ -127,15 +127,15 @@ function Editor(props: {
         />
       )}
       <AppTextInput
-        accessibilityLabel={gt("Role name")}
-        placeholder={gt("Name")}
+        accessibilityLabel={gt`Role name`}
+        placeholder={gt`Name`}
         value={name}
         onChangeText={setName}
         maxLength={200}
       />
       <AppTextInput
-        accessibilityLabel={gt("Role instructions")}
-        placeholder={gt("Instructions")}
+        accessibilityLabel={gt`Role instructions`}
+        placeholder={gt`Instructions`}
         value={instructions}
         onChangeText={setInstructions}
         maxLength={16000}
@@ -144,37 +144,35 @@ function Editor(props: {
         className="min-h-28"
       />
       <AppTextInput
-        accessibilityLabel={gt("Role provider instance")}
-        placeholder={gt("Provider instance")}
+        accessibilityLabel={gt`Role provider instance`}
+        placeholder={gt`Provider instance`}
         value={instanceId}
         onChangeText={setInstanceId}
       />
       <AppTextInput
-        accessibilityLabel={gt("Role model")}
-        placeholder={gt("Model")}
+        accessibilityLabel={gt`Role model`}
+        placeholder={gt`Model`}
         value={model}
         onChangeText={setModel}
       />
       <Text className="text-xs text-foreground-muted">
-        {gt(
-          "Fallback model: used when this role's model can't run here. Leave both empty to use the Settings fallback.",
-        )}
+        {gt`Fallback model: used when this role's model can't run here. Leave both empty to use the Settings fallback.`}
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Fallback provider instance")}
-        placeholder={gt("Settings fallback")}
+        accessibilityLabel={gt`Fallback provider instance`}
+        placeholder={gt`Settings fallback`}
         value={fallbackInstanceId}
         onChangeText={setFallbackInstanceId}
       />
       <AppTextInput
-        accessibilityLabel={gt("Fallback model")}
-        placeholder={gt("Settings fallback")}
+        accessibilityLabel={gt`Fallback model`}
+        placeholder={gt`Settings fallback`}
         value={fallbackModel}
         onChangeText={setFallbackModel}
       />
       {fallbackInstanceId || fallbackModel ? (
         <Action
-          label={gt("Clear fallback")}
+          label={gt`Clear fallback`}
           onPress={() => {
             setFallbackInstanceId("");
             setFallbackModel("");
@@ -183,12 +181,12 @@ function Editor(props: {
       ) : null}
       {props.role ? (
         <Action
-          label={enabled ? gt("Enabled: on") : gt("Enabled: off")}
+          label={enabled ? gt`Enabled: on` : gt`Enabled: off`}
           onPress={() => setEnabled(!enabled)}
         />
       ) : null}
       <Action
-        label={gt("Save role")}
+        label={gt`Save role`}
         disabled={!canSave || props.busy}
         onPress={() => {
           if (props.role && props.role.importers.length > 0) setAsking(true);
@@ -234,7 +232,7 @@ export function MobileRolesPanel(props: {
       </Text>
       {needsStarter ? (
         <Action
-          label={gt("Add starter roles")}
+          label={gt`Add starter roles`}
           disabled={busy || !props.modelSelection}
           onPress={() => {
             if (props.modelSelection)
@@ -251,7 +249,7 @@ export function MobileRolesPanel(props: {
       {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
       <View className="flex-row flex-wrap gap-2">
         <ImportFromAction environmentId={environmentId} />
-        <Action label={gt("New role")} selected={roleId === null} onPress={() => setRoleId(null)} />
+        <Action label={gt`New role`} selected={roleId === null} onPress={() => setRoleId(null)} />
         {roles.map((item) => (
           <Action
             key={item.id}
@@ -338,7 +336,7 @@ export function MobileCrewMembersPanel(props: {
           {enabledRoles.map((role) => (
             <Action
               key={role.id}
-              label={gt("Add {name}", { name: role.name })}
+              label={gt`Add ${{ name: role.name }}`}
               disabled={busy}
               onPress={() =>
                 void run(() =>
@@ -376,9 +374,7 @@ export function MobileCrewMembersPanel(props: {
           {selectedMember?.projectId === projectId ? (
             <View className="flex-row flex-wrap gap-2">
               <Action
-                label={gt("Root", {
-                  $context: "top of the crew hierarchy, a member with no parent",
-                })}
+                label={gt({ context: "top of the crew hierarchy, a member with no parent" })`Root`}
                 selected={parentId === null}
                 disabled={busy}
                 onPress={() =>
@@ -400,7 +396,7 @@ export function MobileCrewMembersPanel(props: {
                 .map((parent) => (
                   <Action
                     key={parent.id}
-                    label={gt("Under {name}", { name: parent.name })}
+                    label={gt`Under ${{ name: parent.name }}`}
                     selected={parentId === parent.id}
                     disabled={busy}
                     onPress={() =>
@@ -443,7 +439,7 @@ export function MobileCrewMembersPanel(props: {
               </View>
               {targetId ? (
                 <Action
-                  label={granted ? gt("Remove delegation") : gt("Allow delegation")}
+                  label={granted ? gt`Remove delegation` : gt`Allow delegation`}
                   disabled={busy}
                   onPress={() =>
                     void run(() =>

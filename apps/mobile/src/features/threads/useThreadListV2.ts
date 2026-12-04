@@ -2,9 +2,10 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import { workGroupInbox, type WorkGroup } from "@t3tools/client-runtime/state/work-groups";
 import type { EnvironmentId } from "@t3tools/contracts";
+import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
+import { useLocale, useMessages } from "gt-react-native";
 import { useMemo, useSyncExternalStore } from "react";
 
-import { keepMarked } from "../../i18n/messages";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
@@ -12,6 +13,7 @@ import {
   buildThreadListV2Items,
   buildThreadListV2ListItems,
   getThreadListV2OrderedSection,
+  resolveThreadListV2SnoozePresetsByEnvironment,
   threadListInboxReturns,
   threadListV2LayoutTime,
 } from "./threadListV2";
@@ -27,6 +29,24 @@ function useKeySet(newlineSeparatedKeys: string): ReadonlySet<string> {
     () => new Set(newlineSeparatedKeys.length === 0 ? [] : newlineSeparatedKeys.split("\n")),
     [newlineSeparatedKeys],
   );
+}
+
+export function useThreadListV2SnoozePresets(
+  settings: ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePresetSetting> | undefined>,
+  now: string,
+) {
+  const resolve = useMessages();
+  const locale = useLocale();
+  const minute = threadListMinute(now);
+  const presetsByEnvironment = useMemo(
+    () => resolveThreadListV2SnoozePresetsByEnvironment(settings, minute, resolve, locale),
+    [settings, minute, resolve, locale],
+  );
+  return { locale, presetsByEnvironment };
+}
+
+function threadListMinute(now: string) {
+  return `${now.slice(0, 16)}:00.000Z`;
 }
 
 type LayoutInput = Parameters<typeof buildThreadListV2Items>[0];
@@ -71,6 +91,8 @@ export function useThreadListV2(input: {
   readonly settledShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
 }) {
+  // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
+  const messages = useMessages();
   const { threads, workGroups, workingShelfEnabled } = input;
   const layoutTime = useMemo(
     () => threadListV2LayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
@@ -229,12 +251,12 @@ export function useThreadListV2(input: {
         settledCount: layout.settledCount,
         settledShelfExpanded: input.settledShelfExpanded,
         settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
-        snoozeLabelNow: `${input.now.slice(0, 16)}:00.000Z`,
+        snoozeLabelNow: threadListMinute(input.now),
         snoozeEnvironmentIds: input.snoozeEnvironmentIds,
         queuedThreadKeys: input.queuedThreadKeys,
         moveAvailability,
         shelfPreferencesLoading: !input.shelfPreferencesLoaded,
-        resolve: keepMarked,
+        resolve: messages,
       }),
     [
       layout,
@@ -247,6 +269,7 @@ export function useThreadListV2(input: {
       input.queuedThreadKeys,
       moveAvailability,
       input.shelfPreferencesLoaded,
+      messages,
     ],
   );
   return { layout, items, contentOnlyThreadKeys, olderSettledShelf };

@@ -55,7 +55,7 @@ export function LibraryPage({
   const shown = useLibraryByEnvironment();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const path = kind === "workflow" ? WORKFLOWS_SETTINGS_PATH : ROLES_SETTINGS_PATH;
-  const listTitle = kind === "workflow" ? gt("Workflows") : gt("Roles");
+  const listTitle = kind === "workflow" ? gt`Workflows` : gt`Roles`;
   const creating = search.new === kind;
   const newEnvironmentId =
     search.environmentId ??
@@ -113,7 +113,7 @@ export function LibraryPage({
   const status =
     environmentId !== null && library === null
       ? live === null
-        ? gt("This environment isn't connected.")
+        ? gt`This environment isn't connected.`
         : live.error
       : null;
 
@@ -128,7 +128,7 @@ export function LibraryPage({
               {importInto === null ? null : <ImportAction environmentId={importInto} />}
               <Button size="sm" onClick={() => void navigate({ to: path, search: { new: kind } })}>
                 <PlusIcon />
-                {kind === "workflow" ? gt("New workflow") : gt("New role")}
+                {kind === "workflow" ? gt`New workflow` : gt`New role`}
               </Button>
             </>
           )
@@ -143,7 +143,7 @@ export function LibraryPage({
     return (
       <CrewSettingsFrame
         back={back}
-        title={kind === "workflow" ? gt("New workflow") : gt("New role")}
+        title={kind === "workflow" ? gt`New workflow` : gt`New role`}
         actions={null}
       >
         <EnvironmentPicker
@@ -251,7 +251,7 @@ function NewRole({
   if (defaultModel === null) {
     return (
       <LibraryStatus
-        status={gt("Set up a provider on this environment to give new roles a model.")}
+        status={gt`Set up a provider on this environment to give new roles a model.`}
       />
     );
   }
@@ -308,7 +308,7 @@ function NewWorkflow({
 }) {
   const gt = useGT();
   if (!roles.some((role) => role.enabled)) {
-    return <LibraryStatus status={gt("Add a role first. A workflow's crew are roles.")} />;
+    return <LibraryStatus status={gt`Add a role first. A workflow's crew are roles.`} />;
   }
   return (
     <WorkflowEditorForm
@@ -345,7 +345,7 @@ function EnvironmentPicker({
           if (match) onChange(match.environmentId);
         }}
       >
-        <SelectTrigger size="sm" aria-label={gt("Environment")}>
+        <SelectTrigger size="sm" aria-label={gt`Environment`}>
           <SelectValue>{labelOf(value)}</SelectValue>
         </SelectTrigger>
         <SelectPopup>
@@ -378,7 +378,7 @@ function ImportAction({ environmentId }: { readonly environmentId: EnvironmentId
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <DownloadIcon />
-        {gt("Import from…")}
+        {gt`Import from…`}
       </Button>
       <LibraryImportDialog
         environmentId={environmentId}

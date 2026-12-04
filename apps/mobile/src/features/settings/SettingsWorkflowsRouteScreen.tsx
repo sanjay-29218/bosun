@@ -20,7 +20,7 @@ export function SettingsWorkflowsRouteScreen() {
   );
   return (
     <>
-      <SettingsScreen title={gt("Workflows")} menus={[environmentMenu]}>
+      <SettingsScreen title={gt`Workflows`} menus={[environmentMenu]}>
         <ScreenScrollView
           className="flex-1"
           contentInsetAdjustmentBehavior="automatic"
