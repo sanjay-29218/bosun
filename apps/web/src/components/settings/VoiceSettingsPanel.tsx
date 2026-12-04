@@ -151,6 +151,7 @@ import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings"
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const OFF = "off";
+const UNSET = "unset";
 const DEVICE = "device";
 function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {
   if (provider === "openai")
@@ -1474,7 +1475,9 @@ export function VoiceSettingsPanel() {
       ? JSON.stringify(["cloud", destination.environmentId, destination.cloudProvider])
       : destination.environmentId
         ? JSON.stringify(["environment", destination.environmentId])
-        : OFF;
+        : destination.offerFirstRunSetup
+          ? UNSET
+          : OFF;
   const cloudEnvironment = environments.find(
     (env) => env.environmentId === pendingCloud?.environmentId,
   );
@@ -1636,7 +1639,9 @@ export function VoiceSettingsPanel() {
                             ? CLOUD_SPEECH_LABELS[destination.cloudProvider]
                             : destination.environmentId
                               ? (chosenEnvironment?.label ?? gt`Chosen environment (unavailable)`)
-                              : gt`Off`}
+                              : destination.offerFirstRunSetup
+                                ? gt`Not set`
+                                : gt`Off`}
                         {destination.cloudProvider && (
                           <span className="text-muted-foreground">
                             {" via "}
