@@ -608,15 +608,42 @@ describe("logicalBotProjectKeys", () => {
       new Set([local]),
     );
     expect(lists.owned.map((project) => project.id)).toEqual(["shared"]);
-    // Filtered to the remote machine, Social still lists the copy there through its hidden one.
+  });
+
+  it("lists a shown sibling copy whose bot-owned copy is on a hidden machine", () => {
+    const finance = bots.find((entry) => entry.name === "Finance")!;
+    const copies = [
+      // Finance, on the remote machine, owns only the local copy.
+      {
+        environmentId: local,
+        id: "lent",
+        botId: null,
+        remoteBot: {
+          environmentId: remote,
+          botId: "bot-finance",
+          name: "Finance",
+          homeLabel: "VPS",
+        },
+      },
+      {
+        environmentId: remote,
+        id: "lent-copy",
+        botId: "bot-social-2",
+        remoteManager: {
+          environmentId: local,
+          projectId: ProjectId.make("lent"),
+          homeLabel: "Mac",
+        },
+      },
+    ];
     expect([
       ...railProjectKeys({
-        active: social,
+        active: finance,
         allBots: bots,
         projects: copies,
         environmentFilter: new Set([remote]),
       })!,
-    ]).toEqual(["remote:shared-copy"]);
+    ]).toEqual(["remote:lent-copy"]);
   });
 
   it("splits an entry's projects into owned, addable on linked machines, and without bots", () => {
