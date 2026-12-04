@@ -56,7 +56,7 @@ import { useThreadListView } from "../home/use-thread-list-view";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useThreadListV2, useThreadListV2SnoozePresets } from "./useThreadListV2";
-import { useChildFeatureExpansion, useWorkGroupedThreads } from "./useWorkGroupedThreads";
+import { selectedWorkGroupRowKey, useWorkGroupedThreads } from "./useWorkGroupedThreads";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
@@ -81,7 +81,6 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { WorkspaceSidebarColumn } from "../layout/workspace/WorkspaceSidebarColumn";
 import { useThreadRowLayout } from "./thread-row-layout";
 import {
-  ThreadListV2ChildFeatureRow,
   ThreadListV2PendingRow,
   ThreadListV2Row,
   ThreadListV2SettledShelfHeader,
@@ -98,7 +97,6 @@ import {
   threadListV2ListItemsAreEqual,
   THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
-  withChildFeatureListItems,
   type ThreadListV2ListItem,
 } from "./threadListV2";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
@@ -194,8 +192,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     nestChildFeatures: props.searchQuery.trim().length === 0,
   });
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
-  const childFeatures = useChildFeatureExpansion(workGroups, selectedThreadKey);
-  const { selectedRowKey } = childFeatures;
+  const selectedRowKey = selectedWorkGroupRowKey(workGroups, selectedThreadKey);
   const openHeadquarters = useOpenBotHeadquarters(props.onSelectThread);
   const openProjectManager = useOpenProjectManager(props.onSelectThread);
   const botProjectCount = useMemo(
@@ -383,7 +380,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const pendingOrder = usePendingThreadOrder();
   const {
     layout: threadListV2Layout,
-    items: threadListV2RowItems,
+    items: threadListV2Items,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -409,16 +406,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     settledShelfExpanded,
     selectedThreadKey: selectedRowKey,
   });
-  const threadListV2Items = useMemo(
-    () =>
-      withChildFeatureListItems({
-        items: threadListV2RowItems,
-        workGroups,
-        toggles: childFeatures.toggles,
-        selectedThreadKey,
-      }),
-    [threadListV2RowItems, workGroups, childFeatures.toggles, selectedThreadKey],
-  );
+
   const listItems: readonly SidebarListItem[] =
     settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0
       ? [
@@ -537,14 +525,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           />
         );
       }
-      case "v2-child-feature":
-        return (
-          <ThreadListV2ChildFeatureRow
-            item={item}
-            pane="sidebar"
-            onSelectThread={handleSelectThread}
-          />
-        );
       case "v2-thread": {
         const thread = item.item.thread;
         const scopeKey = scopedProjectKey(thread.environmentId, thread.projectId);
@@ -554,8 +534,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           <ThreadListV2Row
             rowLayout={rowLayout}
             onNewThreadOnBranch={props.onNewThreadOnBranch}
-            childFeaturesExpanded={item.childFeaturesExpanded}
-            onToggleChildFeatures={childFeatures.toggle}
             thread={thread}
             workGroup={workGroups.get(`${thread.environmentId}:${thread.id}`)}
             variant={item.item.variant}

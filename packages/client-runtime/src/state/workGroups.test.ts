@@ -10,12 +10,10 @@ import { sortInboxThreadsByReturn } from "./threadInbox.ts";
 import {
   boardChatThreads,
   childFeatureFinished,
-  childFeatureSummary,
   featureRows,
   groupWorkThreads,
   nestChildFeatureGroups,
   resolveWorkGroupRouteRowKey,
-  routeChildFeature,
   waitingWorkGroupEntry,
   workGroupAllThreads,
   workGroupInbox,
@@ -370,16 +368,12 @@ describe("nestChildFeatureGroups", () => {
     });
     expect(inbox.isWorking(epic)).toBe(false);
     expect(inbox.returnedAt(epic)).toBeGreaterThan(1e15);
-    expect(childFeatureSummary(group, (row) => row.id === "child").label).toBe(
-      "2 children · 1 needs input",
-    );
     expect(childFeatureFinished(group.childFeatures![1]!)).toBe(true);
-    expect(routeChildFeature(group, "local:child")?.primary.id).toBe("child");
   });
 
   it.each([
     { name: "a child's lead", route: "child", waiting: [], row: "local:epic" },
-    // Opened directly, then collapsed: the parent row still stands for it.
+    // A child's waiting thread shows under the parent's row, which stands for it.
     {
       name: "a waiting child's thread",
       route: "child-crew",
@@ -403,23 +397,5 @@ describe("nestChildFeatureGroups", () => {
       shell("child-crew", "3", tag("child", "epic", "Builder"), asks("child-crew")),
     ]);
     expect(resolveWorkGroupRouteRowKey(nested.groupByThreadKey, `local:${route}`)).toBe(row);
-  });
-
-  it.each([
-    { running: [], waiting: [], label: "2 children" },
-    { running: ["b"], waiting: [], label: "2 children · 1 running" },
-    { running: ["a", "b"], waiting: ["a"], label: "2 children · 1 needs input · 1 running" },
-    { running: [], waiting: ["a", "b"], label: "2 children · 2 need input" },
-  ])("summarizes children as $label", ({ running, waiting, label }) => {
-    const nested = nest([
-      shell("epic", "0", tag("epic")),
-      ...["a", "b"].map((id, index) =>
-        shell(id, String(index + 1), tag(id, "epic"), {
-          hasPendingUserInput: waiting.includes(id),
-        }),
-      ),
-    ]);
-    const group = nested.groupByThreadKey.get("local:epic")!;
-    expect(childFeatureSummary(group, (row) => running.includes(row.id)).label).toBe(label);
   });
 });

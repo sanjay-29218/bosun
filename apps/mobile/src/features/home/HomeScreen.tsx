@@ -7,7 +7,7 @@ import { useActiveNewTask } from "../../state/active-new-task";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import type { ThreadMoveDestination } from "../threads/threadOrder";
-import { useChildFeatureExpansion, useWorkGroupedThreads } from "../threads/useWorkGroupedThreads";
+import { selectedWorkGroupRowKey, useWorkGroupedThreads } from "../threads/useWorkGroupedThreads";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "../threads/threadListAnimations";
@@ -78,7 +78,6 @@ import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { showMoreOlderSettled } from "../../state/olderSettledShelf";
 import { useThreadRowLayout } from "../threads/thread-row-layout";
 import {
-  ThreadListV2ChildFeatureRow,
   ThreadListV2PendingRow,
   ThreadListV2Row,
   ThreadListV2SettledShelfHeader,
@@ -93,7 +92,6 @@ import {
   threadListV2ListItemsAreEqual,
   THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
-  withChildFeatureListItems,
   type ThreadListV2ListItem,
 } from "../threads/threadListV2";
 import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
@@ -435,11 +433,10 @@ export function HomeScreen(props: HomeScreenProps) {
   const { listThreads, workGroups } = useWorkGroupedThreads(props.threads, {
     nestChildFeatures: props.searchQuery.trim().length === 0,
   });
-  const childFeatures = useChildFeatureExpansion(workGroups, selectedThreadKey ?? null);
-  const { selectedRowKey } = childFeatures;
+  const selectedRowKey = selectedWorkGroupRowKey(workGroups, selectedThreadKey ?? null);
   const {
     layout: threadListV2Layout,
-    items: threadListV2RowItems,
+    items: threadListV2Items,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -465,16 +462,7 @@ export function HomeScreen(props: HomeScreenProps) {
     settledShelfExpanded,
     selectedThreadKey: selectedRowKey,
   });
-  const threadListV2Items = useMemo(
-    () =>
-      withChildFeatureListItems({
-        items: threadListV2RowItems,
-        workGroups,
-        toggles: childFeatures.toggles,
-        selectedThreadKey: selectedThreadKey ?? null,
-      }),
-    [threadListV2RowItems, workGroups, childFeatures.toggles, selectedThreadKey],
-  );
+
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
   const { onSelectThread } = props;
@@ -562,15 +550,6 @@ export function HomeScreen(props: HomeScreenProps) {
         />
       );
     }
-    if (item.type === "v2-child-feature") {
-      return (
-        <ThreadListV2ChildFeatureRow
-          item={item}
-          pane={sidebarSurface ? "sidebar" : "screen"}
-          onSelectThread={selectThread}
-        />
-      );
-    }
     const thread = item.item.thread;
     const rowPermissions =
       rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
@@ -579,8 +558,6 @@ export function HomeScreen(props: HomeScreenProps) {
         rowLayout={rowLayout}
         pane={sidebarSurface ? "sidebar" : "screen"}
         selected={scopedThreadKey(thread.environmentId, thread.id) === selectedRowKey}
-        childFeaturesExpanded={item.childFeaturesExpanded}
-        onToggleChildFeatures={childFeatures.toggle}
         fullSwipeWidth={fullSwipeWidth}
         onNewThreadOnBranch={props.onNewThreadOnBranch}
         thread={thread}

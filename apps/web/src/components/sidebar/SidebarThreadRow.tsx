@@ -6,11 +6,7 @@ import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { featureIssueMeta } from "../crew/FeatureIssue";
 import { FeatureIssueIcon } from "../crew/FeatureIssueIcon";
 import { FeatureTag } from "../crew/FeatureTag";
-import {
-  SidebarChildFeatureChip,
-  SidebarWorkGroupSummary,
-  type SidebarWorkGroup,
-} from "./SidebarWorkGroup";
+import type { SidebarWorkGroup } from "./SidebarWorkGroup";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
@@ -825,9 +821,6 @@ type SidebarThreadRowProps = {
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
   /** The feature or bot request this row stands for. */
   workGroup?: SidebarWorkGroup | null;
-  /** Whether the child features folded under this row are listed below it. */
-  childFeaturesExpanded?: boolean;
-  onToggleChildFeatures?: (rowKey: string) => void;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
 };
@@ -1665,35 +1658,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     )
   ) : null;
   const workIssue = thread.issue ?? thread.feature?.issue;
-  const childFeatureChip = (compact: boolean) =>
-    props.workGroup?.childFeatures?.length && props.onToggleChildFeatures ? (
-      <SidebarChildFeatureChip
-        group={props.workGroup}
-        rowKey={threadKey}
-        expanded={props.childFeaturesExpanded === true}
-        compact={compact}
-        onToggle={props.onToggleChildFeatures}
-      />
-    ) : null;
-  // A feature or request row leads with where the work is; other threads with their tag.
+  // A feature or request row is its own tag, so only other threads show theirs.
+  const workFeature = props.workGroup ? undefined : thread.feature;
   const workItems =
-    props.workGroup || thread.feature || workIssue ? (
+    workFeature || workIssue ? (
       <>
-        {props.workGroup ? (
-          <>
-            <SidebarWorkGroupSummary group={props.workGroup} />
-            {childFeatureChip(false)}
-          </>
-        ) : thread.feature ? (
-          <FeatureTag feature={thread.feature} />
-        ) : null}
+        {workFeature ? <FeatureTag feature={workFeature} /> : null}
         {workIssue ? (
           <span className="shrink-0 text-muted-foreground tabular-nums">
             {featureIssueRef(workIssue)}
           </span>
         ) : null}
-        {thread.feature?.member && !props.workGroup ? (
-          <span className="shrink-0 text-muted-foreground">{thread.feature.member}</span>
+        {workFeature?.member ? (
+          <span className="shrink-0 text-muted-foreground">{workFeature.member}</span>
         ) : null}
       </>
     ) : null;
@@ -1954,7 +1931,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
-            {multiline || !shows("work") ? null : childFeatureChip(true)}
             {multiline || !shows("issues") ? null : issueBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">

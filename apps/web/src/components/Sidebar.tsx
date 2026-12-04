@@ -39,16 +39,13 @@ import {
 import { activeThreadSortKey, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { threadNeedsYouKind } from "@t3tools/client-runtime/state/crew-board";
 import {
-  childFeatureFinished,
   groupWorkThreads,
   nestChildFeatureGroups,
   resolveWorkGroupRouteRowKey,
-  routeChildFeature,
   waitingWorkGroupEntry,
   workGroupAllThreads,
   workGroupInbox,
   workGroupOpenThread,
-  workGroupThreads,
 } from "@t3tools/client-runtime/state/work-groups";
 import {
   nextShownOrder,
@@ -291,11 +288,7 @@ import {
   useComboboxFilter,
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
-import {
-  childFeatureListId,
-  SidebarWorkGroupEntry,
-  type SidebarWorkGroup,
-} from "./sidebar/SidebarWorkGroup";
+import { SidebarWorkGroupEntry, type SidebarWorkGroup } from "./sidebar/SidebarWorkGroup";
 import { ScopedProjectManagerCard } from "./sidebar/ProjectManagerCard";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
@@ -1098,10 +1091,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const queuePendingFileDrop = useSidebarPendingFileDropStore((s) => s.queuePendingFileDrop);
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const [renamingThreadRef, setRenamingThreadRef] = useState<ScopedThreadRef | null>(null);
-  // Child features start folded on every load; only explicit toggles are kept, by row key.
-  const [childFeatureToggles, setChildFeatureToggles] = useState<ReadonlyMap<string, boolean>>(
-    () => new Map(),
-  );
   const canOperateRenamingThread = useEnvironmentScope(
     renamingThreadRef?.environmentId ?? null,
     AuthOrchestrationOperateScope,
@@ -1762,27 +1751,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     })();
   };
 
-  // A row's child features list under it while it is toggled open, or while one of them is open.
-  const isChildFeaturesExpanded = (rowKey: string) => {
-    const group = workGroups.get(rowKey);
-    return (
-      childFeatureToggles.get(rowKey) ??
-      (group !== undefined && routeChildFeature(group, routeThreadKey) !== undefined)
-    );
-  };
-  const toggleChildFeatures = useStableCallback((rowKey: string) =>
-    setChildFeatureToggles((toggles) =>
-      new Map(toggles).set(rowKey, !(toggles.get(rowKey) ?? isChildFeaturesExpanded(rowKey))),
-    ),
-  );
-  const routeWorkGroupRowKey = resolveWorkGroupRouteRowKey(workGroups, routeThreadKey);
-  // An open child feature's own row is marked while its parent lists it.
-  const routeGroupRowKey =
-    routeWorkGroupRowKey !== null &&
-    isChildFeaturesExpanded(routeWorkGroupRowKey) &&
-    routeChildFeature(workGroups.get(routeWorkGroupRowKey)!, routeThreadKey) !== undefined
-      ? null
-      : routeWorkGroupRowKey;
+  const routeGroupRowKey = resolveWorkGroupRouteRowKey(workGroups, routeThreadKey);
   // A feature's or request's row opens the thread waiting on you, else its lead.
   const rowOpenRef = (threadRef: ScopedThreadRef): ScopedThreadRef => {
     const group = workGroups.get(scopedThreadKey(threadRef));
@@ -3919,10 +3888,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           onAcknowledgeWoke={acknowledgeWoke}
                           onFileDropThreads={handleThreadFileDrop}
                           workGroup={workGroup ?? null}
-                          childFeaturesExpanded={
-                            workGroup?.childFeatures ? isChildFeaturesExpanded(threadKey) : false
-                          }
-                          onToggleChildFeatures={toggleChildFeatures}
                         />
                       );
                     };
@@ -3951,43 +3916,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const threadKey = threadShellKey(thread);
                       const workGroup = workGroups.get(threadKey);
                       items.push(renderThreadRow(thread, section, workGroup, folderRow));
-                      // Listed child features show their own question, so only the row's own
-                      // crew's shows above them.
-                      const expanded =
-                        workGroup?.childFeatures !== undefined &&
-                        isChildFeaturesExpanded(threadKey);
-                      const waiting = workGroup
-                        ? waitingWorkGroupEntry(workGroup, expanded ? "own" : "all")
-                        : undefined;
-                      if (waiting) {
-                        const entryKey = threadShellKey(waiting.thread);
-                        items.push(
-                          <SidebarWorkGroupEntry
-                            key={`${threadKey}:${entryKey}`}
-                            entry={waiting}
-                            // A collapsed parent marks itself for an open child, so one row is.
-                            isActive={routeThreadKey === entryKey && routeGroupRowKey !== threadKey}
-                            onOpen={navigateToThread}
-                          />,
-                        );
-                      }
-                      if (!expanded) return;
+                      const waiting = workGroup ? waitingWorkGroupEntry(workGroup) : undefined;
+                      if (!waiting) return;
+                      const entryKey = threadShellKey(waiting.thread);
                       items.push(
-                        <li key={`${threadKey}:child-features`} className="list-none">
-                          <ul id={childFeatureListId(threadKey)}>
-                            {workGroup.childFeatures!.map((child) => (
-                              <SidebarWorkGroupEntry
-                                key={child.key}
-                                entry={{ thread: workGroupOpenThread(child), label: child.title }}
-                                isActive={workGroupThreads(child).some(
-                                  (member) => threadShellKey(member) === routeThreadKey,
-                                )}
-                                finished={childFeatureFinished(child)}
-                                onOpen={navigateToThread}
-                              />
-                            ))}
-                          </ul>
-                        </li>,
+                        <SidebarWorkGroupEntry
+                          key={`${threadKey}:${entryKey}`}
+                          entry={waiting}
+                          // A child's waiting thread marks the parent's row instead, so one row is.
+                          isActive={routeThreadKey === entryKey && routeGroupRowKey !== threadKey}
+                          onOpen={navigateToThread}
+                        />,
                       );
                     };
                     for (const item of sidebarListItems) {

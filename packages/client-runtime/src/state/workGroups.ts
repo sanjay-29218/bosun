@@ -284,39 +284,6 @@ export function nestChildFeatureGroups<T extends SettlingThread>(
 const threadWaitsOnYou = (thread: WorkGroupThread & NeedsYouShell) =>
   threadNeedsYouKind(thread) !== null;
 
-/** What a parent row's chip says about its child features, the same on every client. */
-export function childFeatureSummary<T extends WorkGroupThread & NeedsYouShell>(
-  group: WorkGroup<T>,
-  isRunning: (thread: T) => boolean,
-) {
-  const children = group.childFeatures ?? [];
-  const needsYou = children.filter((child) =>
-    workGroupThreads(child).some(threadWaitsOnYou),
-  ).length;
-  const running = children.filter(
-    (child) =>
-      !workGroupThreads(child).some(threadWaitsOnYou) && workGroupThreads(child).some(isRunning),
-  ).length;
-  const total = children.length;
-  const label = [
-    `${total} ${total === 1 ? "child" : "children"}`,
-    ...(needsYou > 0 ? [`${needsYou} ${needsYou === 1 ? "needs" : "need"} input`] : []),
-    ...(running > 0 ? [`${running} running`] : []),
-  ].join(" · ");
-  return { total, running, needsYou, label, compactLabel: String(total) };
-}
-
-/** The child feature `routeThreadKey` belongs to, if it is folded under `group`. */
-export function routeChildFeature<T extends WorkGroupThread>(
-  group: WorkGroup<T>,
-  routeThreadKey: string | null,
-): WorkGroup<T> | undefined {
-  if (routeThreadKey === null) return undefined;
-  return group.childFeatures?.find((child) =>
-    workGroupThreads(child).some((thread) => threadKey(thread) === routeThreadKey),
-  );
-}
-
 /** Who a group answers to: a bot request's first role, or a feature's lead. */
 export function workGroupLead<T extends WorkGroupThread>(group: WorkGroup<T>): T | null {
   if (group.kind === "request") return group.primary;
