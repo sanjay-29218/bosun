@@ -27,6 +27,7 @@ import { WorkingDuration } from "../features/FeatureCard";
 import { type WORK_LOOK, featureWork } from "../features/workStatus";
 import { useFeatureBoard } from "../features/useFeatureBoard";
 import { CrewRosterHereMark, CrewRosterIcon, CrewRosterStatus } from "./CrewRosterIcon";
+import { type CrewThreadOpenProps, useCrewThreadTrigger } from "./useCrewThreadTrigger";
 
 /**
  * A feature's or bot request's crew in the thread details panel, below the workspace: who leads,
@@ -50,6 +51,7 @@ function CrewSection(props: {
 }) {
   const { thread } = props;
   const navigate = useNavigate();
+  const crewTrigger = useCrewThreadTrigger(scopeThreadRef(thread.environmentId, thread.id));
   const feature = thread.feature;
   // Only a feature has a parent or children; its project's board cards carry the links.
   const board = useFeatureBoard(
@@ -109,7 +111,7 @@ function CrewSection(props: {
             }
             environmentId={thread.environmentId}
             here={entry.threadId === thread.id}
-            onOpen={() => openThread(entry.threadId)}
+            openProps={crewTrigger(entry.threadId)}
           />
         ))}
         {parent ? (
@@ -171,7 +173,7 @@ function CrewRow(props: {
   readonly look: (typeof WORK_LOOK)[WorkRowStatus] | null;
   readonly environmentId: EnvironmentId;
   readonly here: boolean;
-  readonly onOpen: () => void;
+  readonly openProps: CrewThreadOpenProps;
 }) {
   const { entry } = props;
   const shell = useThreadShell(
@@ -182,7 +184,7 @@ function CrewRow(props: {
     <ThreadDetailsControl
       part="row"
       aria-current={props.here ? "page" : undefined}
-      onClick={props.onOpen}
+      {...props.openProps}
     >
       {props.here ? <CrewRosterHereMark /> : null}
       {props.look ? (
