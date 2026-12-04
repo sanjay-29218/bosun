@@ -5744,8 +5744,7 @@
   "fabf341453338782": "Keyboard",
   "c9fdb65e43b1029c": "Voice",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Workflows",
+  "afd9724f0b32371b": "Workflows and roles",
   "5a3adb05c85b9664": "Import from…",
   "16da8b4d8924a6a2": "Chat",
   "c1d65ff684515b18": "Scheduled tasks",
@@ -9762,7 +9761,6 @@
     },
     " on the sign-in page."
   ],
-  "d0d08ff085e0928d": "Select a connected environment that runs a crew.",
   "b10ae6065e6c2f3f": "Unavailable on this platform",
   "776b57ff6b80a04d": "Search settings",
   "851798a4c85015c2": "Checking",
@@ -10085,6 +10083,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " of ", ["count"]],
   "de8c535b20542f32": "Forget",
   "c067130b3f0daf9d": ["Forget ", ["title"]],
+  "d0d08ff085e0928d": "Select a connected environment that runs a crew.",
+  "2d6107cb78382d08": "Workflows",
+  "354200e4ad063523": "Roles",
   "a71ffae963a09dca": "Select a setting",
   "75ade74292559f5e": "Top",
   "0406a08168fb1f93": "Middle",
@@ -10381,6 +10382,8 @@
   "b20b211e83d282ce": "queue",
   "70e10e8240b25752": "steer",
   "29af836a9813fd87": "while the agent is running",
+  "c0eaf0b8b284c44e": "roles",
+  "4493109544abe986": "crew",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12505,7 +12508,6 @@
   "386970de589b9a12": "What should the agent do each time?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Reorder ", ["item"]],
-  "cad1b4daa85f3b10": "Filter settings environments and projects",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12517,6 +12519,8 @@
     ]
   ],
   "02696cd6db3aca1f": "All connected environments",
+  "5517dfe58a4742e8": "Filter settings environments",
+  "cad1b4daa85f3b10": "Filter settings environments and projects",
   "a5e29a3587e3625c": [["project"], " · Archived"],
   "5b447cf6a1f6c98e": "Close legal document",
   "911df238f32f635f": "Open legal documents in external browser",

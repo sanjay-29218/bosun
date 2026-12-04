@@ -5887,8 +5887,7 @@
   "fabf341453338782": "Clavier",
   "c9fdb65e43b1029c": "Voix",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Workflows",
+  "afd9724f0b32371b": "Flux de travail et rôles",
   "5a3adb05c85b9664": "Importer depuis…",
   "16da8b4d8924a6a2": "Discussion",
   "c1d65ff684515b18": "Tâches planifiées",
@@ -9994,7 +9993,6 @@
     },
     " sur la page de connexion."
   ],
-  "d0d08ff085e0928d": "Sélectionnez un environnement connecté qui exécute une équipe.",
   "b10ae6065e6c2f3f": "Indisponible sur cette plateforme",
   "776b57ff6b80a04d": "Rechercher dans les paramètres",
   "851798a4c85015c2": "Vérification",
@@ -10324,6 +10322,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " sur ", ["count"]],
   "de8c535b20542f32": "Oublier",
   "c067130b3f0daf9d": ["Oublier ", ["title"]],
+  "d0d08ff085e0928d": "Sélectionnez un environnement connecté qui exécute une équipe.",
+  "2d6107cb78382d08": "Flux de travail",
+  "354200e4ad063523": "Rôles",
   "a71ffae963a09dca": "Sélectionnez un paramètre",
   "75ade74292559f5e": "Haut",
   "0406a08168fb1f93": "Milieu",
@@ -10625,6 +10626,8 @@
   "b20b211e83d282ce": "file d’attente",
   "70e10e8240b25752": "réorienter",
   "29af836a9813fd87": "pendant que l’agent travaille",
+  "c0eaf0b8b284c44e": "rôles",
+  "4493109544abe986": "équipe",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12770,7 +12773,6 @@
   "386970de589b9a12": "Que doit faire l’agent à chaque fois ?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Réordonner ", ["item"]],
-  "cad1b4daa85f3b10": "Filtrer les environnements et projets des paramètres",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12782,6 +12784,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Tous les environnements connectés",
+  "5517dfe58a4742e8": "Filtrer les environnements des paramètres",
+  "cad1b4daa85f3b10": "Filtrer les environnements et projets des paramètres",
   "a5e29a3587e3625c": [["project"], " · Archivé"],
   "5b447cf6a1f6c98e": "Fermer le document légal",
   "911df238f32f635f": "Ouvrir les documents légaux dans un navigateur externe",

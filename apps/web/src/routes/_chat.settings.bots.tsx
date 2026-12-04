@@ -7,7 +7,6 @@ function BotsSettingsRoute() {
   const search = Route.useSearch();
   return (
     <BotsPage
-      {...(search.environmentId ? { environmentId: search.environmentId } : {})}
       {...(search.botId ? { botId: search.botId } : {})}
       {...(search.new ? { new: true } : {})}
     />

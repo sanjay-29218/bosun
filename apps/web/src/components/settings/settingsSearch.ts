@@ -30,7 +30,6 @@ export type SettingsPath =
   | "/settings/providers"
   | "/settings/bots"
   | "/settings/workflows"
-  | "/settings/roles"
   | "/settings/threads"
   | "/settings/browser"
   | "/settings/devices"
@@ -109,8 +108,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
   "/settings/bots": msg("Bots"),
-  "/settings/workflows": msg("Workflows"),
-  "/settings/roles": msg("Roles"),
+  "/settings/workflows": msg("Workflows and roles"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
@@ -154,7 +152,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/snap-shot",
     ],
   },
-  { heading: msg("Crew"), paths: ["/settings/bots", "/settings/workflows", "/settings/roles"] },
+  { heading: msg("Crew"), paths: ["/settings/bots", "/settings/workflows"] },
   {
     heading: msg("Agents"),
     paths: ["/settings/providers", "/settings/threads", "/settings/browser", "/settings/devices"],
@@ -1572,7 +1570,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "roles",
     title: msg("Roles"),
-    to: "/settings/roles",
+    to: "/settings/workflows",
     searchTerms: [msg("library crew roles planner designer builder reviewer qa starter")],
   },
   {
@@ -1613,10 +1611,8 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/snap-shot": null,
   "/settings/keybindings": null,
   "/settings/providers": null,
-  // Every environment's, listed on the page.
   "/settings/bots": null,
   "/settings/workflows": null,
-  "/settings/roles": null,
   "/settings/threads": null,
   "/settings/browser": null,
   "/settings/devices": null,

@@ -284,8 +284,11 @@ function useSettingsIndexSections(): SettingsListSection[] {
           {
             title: "Crew",
             rows: [
-              page("SettingsRoles", "person.2", "Roles"),
-              page("SettingsWorkflows", "point.3.connected.trianglepath.dotted", "Workflows"),
+              page(
+                "SettingsWorkflows",
+                "point.3.connected.trianglepath.dotted",
+                gt`Workflows and roles`,
+              ),
             ],
           },
         ]

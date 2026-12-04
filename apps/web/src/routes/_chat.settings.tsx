@@ -15,7 +15,10 @@ import {
 } from "../components/settings/SettingsScopeContext";
 import { useEnvironments } from "../state/environments";
 import { SettingsScopeNotice } from "../components/settings/SettingsScopeNotice";
-import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScopeSentence";
+import {
+  MACHINE_ONLY_PATHS,
+  SETTINGS_DEVICE_ONLY_PATHS,
+} from "../components/settings/SettingsScopeSentence";
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
 import { useRenderedSettingsPathname } from "../components/settings/useRenderedSettingsPathname";
 import {
@@ -122,6 +125,8 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
         <p className="text-sm text-muted-foreground">{scope.message}</p>
       </SettingsPageContainer>
     );
+  // These keep an open editor's draft through a disconnect and say so themselves.
+  if (MACHINE_ONLY_PATHS.has(pathname)) return children;
   if (scope.kind === "environment" && connectedEnvironments.length === 0) {
     return (
       <SettingsPageContainer>
@@ -182,6 +187,7 @@ function SettingsContentLayout() {
 const SINGLE_ENVIRONMENT_PATHS: ReadonlySet<string> = new Set([
   "/settings/providers",
   "/settings/secrets",
+  ...MACHINE_ONLY_PATHS,
 ]);
 
 function SettingsRouteLayout() {
@@ -193,6 +199,7 @@ function SettingsRouteLayout() {
     <SettingsScopeProvider
       search={rawSearch}
       singleEnvironment={SINGLE_ENVIRONMENT_PATHS.has(pathname)}
+      machineOnly={MACHINE_ONLY_PATHS.has(pathname)}
       deviceOnly={SETTINGS_DEVICE_ONLY_PATHS.has(pathname)}
       onChange={(next) => {
         // Send every axis so retain middleware recognizes "all" as an explicit target.

@@ -5860,8 +5860,7 @@
   "fabf341453338782": "Teclado",
   "c9fdb65e43b1029c": "Voz",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Flujos de trabajo",
+  "afd9724f0b32371b": "Flujos de trabajo y roles",
   "5a3adb05c85b9664": "Importar desde…",
   "16da8b4d8924a6a2": "Chat",
   "c1d65ff684515b18": "Tareas programadas",
@@ -9945,7 +9944,6 @@
     },
     " en la página de inicio de sesión."
   ],
-  "d0d08ff085e0928d": "Selecciona un entorno conectado que ejecute un equipo.",
   "b10ae6065e6c2f3f": "No disponible en esta plataforma",
   "776b57ff6b80a04d": "Buscar ajustes",
   "851798a4c85015c2": "Comprobando",
@@ -10271,6 +10269,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " de ", ["count"]],
   "de8c535b20542f32": "Olvidar",
   "c067130b3f0daf9d": ["Olvidar ", ["title"]],
+  "d0d08ff085e0928d": "Selecciona un entorno conectado que ejecute un equipo.",
+  "2d6107cb78382d08": "Flujos de trabajo",
+  "354200e4ad063523": "Roles",
   "a71ffae963a09dca": "Selecciona un ajuste",
   "75ade74292559f5e": "Arriba",
   "0406a08168fb1f93": "Centro",
@@ -10576,6 +10577,8 @@
   "b20b211e83d282ce": "cola",
   "70e10e8240b25752": "redirigir",
   "29af836a9813fd87": "mientras el agente trabaja",
+  "c0eaf0b8b284c44e": "roles",
+  "4493109544abe986": "equipo",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12721,7 +12724,6 @@
   "386970de589b9a12": "¿Qué debe hacer el agente cada vez?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Reordenar ", ["item"]],
-  "cad1b4daa85f3b10": "Filtrar los entornos y proyectos de los ajustes",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12733,6 +12735,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Todos los entornos conectados",
+  "5517dfe58a4742e8": "Filtrar entornos de ajustes",
+  "cad1b4daa85f3b10": "Filtrar los entornos y proyectos de los ajustes",
   "a5e29a3587e3625c": [["project"], " · Archivado"],
   "5b447cf6a1f6c98e": "Cerrar documento legal",
   "911df238f32f635f": "Abrir los documentos legales en el navegador externo",

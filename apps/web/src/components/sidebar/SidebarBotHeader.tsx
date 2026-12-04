@@ -101,7 +101,7 @@ function BotHeader({
                   if (isMobile) setOpenMobile(false);
                   void navigate({
                     to: BOTS_SETTINGS_PATH,
-                    search: { environmentId: member.environmentId, botId: member.botId },
+                    search: { machine: member.environmentId, botId: member.botId },
                   });
                 }}
               />

@@ -5,8 +5,10 @@ import type { AppBarMenu } from "../../../components/ui/AppBar.types";
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../../components/EnvironmentMachineSymbol";
 import { useSettingsEnvironmentFilter } from "../settings-environment-filter";
 
-/** The settings scope filter, as an `AppBar` menu. */
-export function useSettingsEnvironmentMenu(): AppBarMenu {
+/** The settings scope filter, as an `AppBar` menu. `projects: false` leaves out the project group. */
+export function useSettingsEnvironmentMenu({
+  projects = true,
+}: { readonly projects?: boolean } = {}): AppBarMenu {
   const gt = useGT();
   const {
     availableTargets,
@@ -18,6 +20,45 @@ export function useSettingsEnvironmentMenu(): AppBarMenu {
     selectedProjectKey,
     selectProject,
   } = useSettingsEnvironmentFilter();
+  const environmentsGroup = {
+    id: "environments",
+    title:
+      selectedIds === null
+        ? gt`All environments`
+        : gt`${plural(
+            { count: selectedTargets.length },
+            {
+              one: part`${{ count: selectedTargets.length }} environment`,
+              other: part`${{ count: selectedTargets.length }} environments`,
+            },
+          )}`,
+    items: [
+      {
+        id: "all",
+        title: gt`All connected environments`,
+        selected: selectedIds === null,
+        onPress: selectAll,
+      },
+      ...availableTargets.map((entry) => ({
+        id: `environment:${entry.environmentId}`,
+        title: entry.label,
+        icon: ENVIRONMENT_MACHINE_SYMBOLS[resolveEnvironmentMachineKind(entry.serverConfig)],
+        subtitle: entry.displayUrl ?? undefined,
+        selected: selectedIds === null || selectedIds.has(entry.environmentId),
+        onPress: () => toggleEnvironment(entry.environmentId),
+      })),
+    ],
+  };
+  if (!projects) {
+    return {
+      title: gt`Filter settings environments`,
+      icon:
+        selectedIds === null
+          ? "line.3.horizontal.decrease"
+          : "line.3.horizontal.decrease.circle.fill",
+      items: [environmentsGroup],
+    };
+  }
   return {
     title: gt`Filter settings environments and projects`,
     icon:
@@ -25,35 +66,7 @@ export function useSettingsEnvironmentMenu(): AppBarMenu {
         ? "line.3.horizontal.decrease"
         : "line.3.horizontal.decrease.circle.fill",
     items: [
-      {
-        id: "environments",
-        title:
-          selectedIds === null
-            ? gt`All environments`
-            : gt`${plural(
-                { count: selectedTargets.length },
-                {
-                  one: part`${{ count: selectedTargets.length }} environment`,
-                  other: part`${{ count: selectedTargets.length }} environments`,
-                },
-              )}`,
-        items: [
-          {
-            id: "all",
-            title: gt`All connected environments`,
-            selected: selectedIds === null,
-            onPress: selectAll,
-          },
-          ...availableTargets.map((entry) => ({
-            id: `environment:${entry.environmentId}`,
-            title: entry.label,
-            icon: ENVIRONMENT_MACHINE_SYMBOLS[resolveEnvironmentMachineKind(entry.serverConfig)],
-            subtitle: entry.displayUrl ?? undefined,
-            selected: selectedIds === null || selectedIds.has(entry.environmentId),
-            onPress: () => toggleEnvironment(entry.environmentId),
-          })),
-        ],
-      },
+      environmentsGroup,
       {
         id: "projects",
         title:

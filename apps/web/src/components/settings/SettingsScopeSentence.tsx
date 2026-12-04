@@ -58,10 +58,13 @@ export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/connections",
   // These pick their environment on the page itself.
   "/settings/access",
+  "/settings/about",
+]);
+
+/** Pages that edit one machine's own records and have no project axis. */
+export const MACHINE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/bots",
   "/settings/workflows",
-  "/settings/roles",
-  "/settings/about",
 ]);
 
 interface SettingsScopeMenuProps {
@@ -92,7 +95,14 @@ export function SettingsScopeSentence() {
   const onEnvironment = scope.search.machine || scope.scope.kind === "checkout";
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
-      {onEnvironment && hasCheckouts ? (
+      {MACHINE_ONLY_PATHS.has(pathname) ? (
+        <T context="settings scope sentence; the variable is a menu of machines">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="shrink-0">Applying settings on</span>
+            <Var>{environment}</Var>
+          </span>
+        </T>
+      ) : onEnvironment && hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>

@@ -15,7 +15,7 @@ import {
   selectScopedSettingsEnvironments,
 } from "./scopedSettings";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
-import { selectSingleEnvironmentScope } from "./settingsScopeAxis";
+import { machineOnlySearch, selectSingleEnvironmentScope } from "./settingsScopeAxis";
 
 type ProjectFileMember = readonly [
   environmentId: EnvironmentId,
@@ -61,7 +61,12 @@ function useMemberProjectFiles(scope: ReturnType<typeof resolveSettingsScope>) {
   );
 }
 
-function useResolvedSettingsScope(rawSearch: SettingsScopeSearch, singleEnvironment: boolean) {
+function useResolvedSettingsScope(
+  urlSearch: SettingsScopeSearch,
+  singleEnvironment: boolean,
+  machineOnly: boolean,
+) {
+  const rawSearch = machineOnly ? machineOnlySearch(urlSearch) : urlSearch;
   const groups = useSettingsProjectGroups();
   const { environments: availableEnvironments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -97,6 +102,7 @@ function useResolvedSettingsScope(rawSearch: SettingsScopeSearch, singleEnvironm
 const SettingsScopeContext = createContext<
   | (ReturnType<typeof useResolvedSettingsScope> & {
       singleEnvironment: boolean;
+      machineOnly: boolean;
       deviceOnly: boolean;
       search: SettingsScopeSearch;
       selectScope: (next: SettingsScopeSearch) => void;
@@ -109,17 +115,20 @@ export function SettingsScopeProvider({
   onChange,
   children,
   singleEnvironment = false,
+  machineOnly = false,
   deviceOnly = false,
 }: {
   singleEnvironment?: boolean;
+  /** The page edits one machine's records and has no project axis. */
+  machineOnly?: boolean;
   /** The page hides the scope picker, so its client settings save for this device. */
   deviceOnly?: boolean;
   search: SettingsScopeSearch;
   onChange: (next: SettingsScopeSearch) => void;
   children: ReactNode;
 }) {
-  const resolved = useResolvedSettingsScope(search, singleEnvironment);
-  const value = { ...resolved, singleEnvironment, deviceOnly, selectScope: onChange };
+  const resolved = useResolvedSettingsScope(search, singleEnvironment, machineOnly);
+  const value = { ...resolved, singleEnvironment, machineOnly, deviceOnly, selectScope: onChange };
   return <SettingsScopeContext value={value}>{children}</SettingsScopeContext>;
 }
 
@@ -131,4 +140,10 @@ export function useSettingsScope() {
   const scope = useOptionalSettingsScope();
   if (scope === null) throw new Error("Settings scope must be read inside SettingsScopeProvider.");
   return scope;
+}
+
+/** The one machine a machine-only page edits, connected or not; null when there is none. */
+export function useSettingsMachineId(): EnvironmentId | null {
+  const { scope } = useSettingsScope();
+  return scope.kind === "environment" ? scope.environmentId : null;
 }

@@ -111,7 +111,6 @@ import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsD
 import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
 import { SettingsBotsRouteScreen } from "./features/settings/SettingsBotsRouteScreen";
 import { SettingsLibraryImportRouteScreen } from "./features/settings/SettingsLibraryImportRouteScreen";
-import { SettingsRolesRouteScreen } from "./features/settings/SettingsRolesRouteScreen";
 import { SettingsWorkflowsRouteScreen } from "./features/settings/SettingsWorkflowsRouteScreen";
 import { SettingsAuthRouteScreen } from "./features/settings/SettingsAuthRouteScreen";
 import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
@@ -206,8 +205,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsKeyboard: msg("Keyboard"),
   SettingsVoice: msg("Voice"),
   SettingsBots: msg("Bots"),
-  SettingsRoles: msg("Roles"),
-  SettingsWorkflows: msg("Workflows"),
+  SettingsWorkflows: msg("Workflows and roles"),
   SettingsLibraryImport: msg("Import from…"),
   SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
   SettingsScheduledTasks: msg("Scheduled tasks"),
@@ -395,14 +393,9 @@ const SETTINGS_SCREENS = {
     linking: "settings/bots",
     options: settingsPage(),
   }),
-  SettingsRoles: createNativeStackScreen({
-    screen: SettingsRolesRouteScreen,
-    linking: "settings/roles",
-    options: settingsPage(),
-  }),
   SettingsWorkflows: createNativeStackScreen({
     screen: SettingsWorkflowsRouteScreen,
-    linking: "settings/workflows",
+    linking: { path: "settings/workflows", alias: ["settings/roles"] },
     options: settingsPage(),
   }),
   SettingsLibraryImport: createNativeStackScreen({
