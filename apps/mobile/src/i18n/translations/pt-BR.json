@@ -5860,8 +5860,7 @@
   "fabf341453338782": "Teclado",
   "c9fdb65e43b1029c": "Voz",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Workflows",
+  "afd9724f0b32371b": "Fluxos de trabalho e funções",
   "5a3adb05c85b9664": "Importar de…",
   "16da8b4d8924a6a2": "Chat",
   "c1d65ff684515b18": "Tarefas agendadas",
@@ -9935,7 +9934,6 @@
     },
     " na página de login."
   ],
-  "d0d08ff085e0928d": "Selecione um ambiente conectado que execute uma equipe.",
   "b10ae6065e6c2f3f": "Indisponível nesta plataforma",
   "776b57ff6b80a04d": "Buscar configurações",
   "851798a4c85015c2": "Verificando",
@@ -10258,6 +10256,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " de ", ["count"]],
   "de8c535b20542f32": "Esquecer",
   "c067130b3f0daf9d": ["Esquecer ", ["title"]],
+  "d0d08ff085e0928d": "Selecione um ambiente conectado que execute uma equipe.",
+  "2d6107cb78382d08": "Fluxos de trabalho",
+  "354200e4ad063523": "Funções",
   "a71ffae963a09dca": "Selecione uma configuração",
   "75ade74292559f5e": "Topo",
   "0406a08168fb1f93": "Meio",
@@ -10563,6 +10564,8 @@
   "b20b211e83d282ce": "fila",
   "70e10e8240b25752": "direcionar",
   "29af836a9813fd87": "enquanto o agente está em execução",
+  "c0eaf0b8b284c44e": "funções",
+  "4493109544abe986": "equipe",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12709,7 +12712,6 @@
   "386970de589b9a12": "O que o agente deve fazer a cada vez?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Reordenar ", ["item"]],
-  "cad1b4daa85f3b10": "Filtrar ambientes e projetos das configurações",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12721,6 +12723,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Todos os ambientes conectados",
+  "5517dfe58a4742e8": "Filtrar ambientes das configurações",
+  "cad1b4daa85f3b10": "Filtrar ambientes e projetos das configurações",
   "a5e29a3587e3625c": [["project"], " · Arquivado"],
   "5b447cf6a1f6c98e": "Fechar documento jurídico",
   "911df238f32f635f": "Abrir documentos jurídicos no navegador externo",

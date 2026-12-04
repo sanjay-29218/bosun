@@ -6497,8 +6497,7 @@
   "fabf341453338782": "Klawiatura",
   "c9fdb65e43b1029c": "Głos",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Workflows",
+  "afd9724f0b32371b": "Przepływy pracy i role",
   "5a3adb05c85b9664": "Import from…",
   "16da8b4d8924a6a2": "Czat",
   "c1d65ff684515b18": "Zaplanowane zadania",
@@ -10904,7 +10903,6 @@
     },
     " na stronie logowania."
   ],
-  "d0d08ff085e0928d": "Select a connected environment that runs a crew.",
   "b10ae6065e6c2f3f": "Niedostępne na tej platformie",
   "776b57ff6b80a04d": "Szukaj ustawień",
   "851798a4c85015c2": "Sprawdzanie",
@@ -11227,6 +11225,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " z ", ["count"]],
   "de8c535b20542f32": "Zapomnij",
   "c067130b3f0daf9d": ["Zapomnij ", ["title"]],
+  "d0d08ff085e0928d": "Select a connected environment that runs a crew.",
+  "2d6107cb78382d08": "Przepływy pracy",
+  "354200e4ad063523": "Role",
   "a71ffae963a09dca": "Wybierz ustawienie",
   "75ade74292559f5e": "Góra",
   "0406a08168fb1f93": "Środek",
@@ -11542,6 +11543,8 @@
   "b20b211e83d282ce": "kolejka",
   "70e10e8240b25752": "steruj",
   "29af836a9813fd87": "gdy agent działa",
+  "c0eaf0b8b284c44e": "role",
+  "4493109544abe986": "zespół",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -13739,7 +13742,6 @@
   "386970de589b9a12": "Co agent ma robić za każdym razem?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Zmień kolejność ", ["item"]],
-  "cad1b4daa85f3b10": "Filtruj środowiska i projekty ustawień",
   "2cc08647bf57a097": [
     [
       "count",
@@ -13753,6 +13755,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Wszystkie połączone środowiska",
+  "5517dfe58a4742e8": "Filtruj środowiska ustawień",
+  "cad1b4daa85f3b10": "Filtruj środowiska i projekty ustawień",
   "a5e29a3587e3625c": [["project"], " · Zarchiwizowane"],
   "5b447cf6a1f6c98e": "Zamknij dokument prawny",
   "911df238f32f635f": "Otwieraj dokumenty prawne w zewnętrznej przeglądarce",

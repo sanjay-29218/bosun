@@ -2,13 +2,14 @@
 
 A **bot** (Social, Finance…) owns projects and runs their work. A **role** is a kind of
 crew member, such as Planner or Builder, that a feature's lead can hand work to. Both belong to an
-environment and are shared by every project on it. You add and edit them in **Settings → Crew**:
-**Bots**, **Workflows** and **Roles**.
+environment and are shared by every project on it. You add and edit them in **Settings → Bots** and
+**Settings → Workflows and roles**.
 
 ## Bots
 
-**Settings → Bots** lists each environment's bots in rail order; drag one to reorder them, and
-pick one to edit it. A new install has no bots: **Create a bot** there, or in the **Bots** list,
+**Settings → Bots** lists one machine's bots in rail order; drag one to reorder them, and pick one
+to edit it. Like Providers, the page starts with **Applying settings on [machine]**: pick another
+machine there to see and edit its bots. On mobile, the filter button picks the machines. A new install has no bots: **Create a bot** there, or in the **Bots** list,
 makes the first one. Installs from before kept their **Captain**, which is an ordinary bot you can
 rename, edit or delete. The pencil on a bot in the bot list, or beside its name at the top of the
 sidebar, opens its settings too.
@@ -237,21 +238,25 @@ sidebar, or **Open automations** in the command palette; on mobile, Automations 
 the last entries in the bot button's menu.
 
 Each bot is its own entry, even when a bot on another machine has the same name. With several
-machines, the **Bots** list and **Settings → Bots** name each bot's machine, and show the bots of a
-machine that can't be reached as **Offline**, as they were when last seen, until it's back. New
+machines, the **Bots** list names each bot's machine, and it and **Settings → Bots** show the bots of
+a machine that can't be reached as **Offline**, as they were when last seen, until it's back. New
 projects go to the bot you're looking at (or have no bot when you aren't looking at one). The server icon filters the bot list and thread list to some environments;
 pick **All environments** to show every one again. To move a project, right-click it in the
 sidebar's project picker and choose **Move to bot**.
 
 ## Workflows and roles
 
-A workflow, in **Settings → Workflows**, is how a kind of feature runs: a name, instructions for
+**Settings → Workflows and roles** lists one machine's workflows, then its roles. Like Providers, it
+starts with **Applying settings on [machine]**: pick another machine there to see and edit its
+library. Old links to the Roles page open here.
+
+A workflow is how a kind of feature runs: a name, instructions for
 the feature's lead, and the crew roles the lead can hand work to. A feature's own thread is its
 lead, so there is no lead role to set up: edit the instructions to change how features are led.
-**New workflow** adds one. **Feature delivery** is the default and can be edited but not deleted. A role no workflow
+**New workflow**, beside the Workflows heading, adds one. **Feature delivery** is the default and can be edited but not deleted. A role no workflow
 uses says **Not in a workflow**.
 
-Roles, in **Settings → Roles**, are who a feature's lead can hand work to. **New role** adds one,
+Roles are who a feature's lead can hand work to. **New role**, beside the Roles heading, adds one,
 and offers **Add the starter roles** for a Planner, Designer, Builder, QA Tester and Reviewer when
 an environment doesn't have them yet. The
 Builder builds on its own and uses subagents only for read-only work such as research. Each role
@@ -264,7 +269,7 @@ on. Editing a role changes the crews of features started later, not existing one
 ### On other machines
 
 Workflows and roles stay on the machine where you make them. To use one on another machine, open
-**Settings → Workflows** or **Roles** there and choose **Import from…**. Pick a machine this one
+**Settings → Workflows and roles** for that machine and choose **Import from…**. Pick a machine this one
 links to (see [Link another environment](remote-access.md#link-another-environment)), tick what to
 bring, and import. A workflow brings the roles it names that this machine doesn't have yet.
 
@@ -311,11 +316,11 @@ Requests a bot handed on through its older crew tools share one row titled by th
 the crew members it went through; its first role is its lead. On mobile, the count on the row
 opens a menu of the crew.
 
-The mobile app runs features, and edits roles in **Settings → Roles**. The bot button in the thread list header opens the bot's headquarters. With more than one bot it also
+The mobile app runs features, and edits workflows and roles in **Settings → Workflows and roles**. The bot button in the thread list header opens the bot's headquarters. With more than one bot it also
 switches bots, and its menu shows how many threads wait on you under each one. The List / Board
 button beside it flips to the bot's features, with the ones waiting on you first. Choose
 **Feature** under **Start as** in the new task sheet to start a feature with your prompt as its
-brief. **Library** in the bot button's menu opens **Settings → Roles**. **Settings → Project**
+brief. **Library** in the bot button's menu opens **Settings → Workflows and roles**. **Settings → Project**
 shows and changes the project's bot and its Project manager's settings, and opens the Project
 manager's thread.
 

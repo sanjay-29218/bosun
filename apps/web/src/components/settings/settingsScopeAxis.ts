@@ -160,3 +160,8 @@ export function selectSingleEnvironmentScope(
     candidates[0];
   return selected ? { ...search, machine: selected.environmentId } : search;
 }
+
+/** A project picked on another page stays in the URL for the next one; a machine-only page ignores it. */
+export function machineOnlySearch(search: SettingsScopeSearch): SettingsScopeSearch {
+  return search.machine ? { machine: search.machine } : {};
+}

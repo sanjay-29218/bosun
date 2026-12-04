@@ -10408,6 +10408,9 @@
   "422484200eafc3e7": "Za stare",
   "f7dd19c838cedc00": "Otwarte okno",
   "501f7cad16bb6365": "Uruchomiono",
+  "2b06ed53e478a149": "No environments connected",
+  "bf531bda5de21715": "To środowisko nie uruchamia botów.",
+  "7281120b61bb401c": "To środowisko nie jest połączone.",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -12535,6 +12538,7 @@
   "0a58171324dc365f": "Nie udało się otworzyć podglądu",
   "d20f79d41609a48e": "Blok kodu w czacie",
   "31b60d3150b19482": "To pytanie nie może przyjmować załączników.",
+  "ae7c801438d57a3c": ["Nie udało się odczytać '", ["name"], "' jako obrazu."],
   "422734bb99eac85f": ["Możesz załączyć do ", ["max"], " plików na wiadomość."],
   "e6fe89c225496515": [
     "'",
@@ -12549,7 +12553,6 @@
     ["shortcut"],
     ", aby zostawić duże wklejenie w treści."
   ],
-  "ae7c801438d57a3c": ["Nie udało się odczytać '", ["name"], "' jako obrazu."],
   "019717b4c58809c6": ["'", ["name"], "' jest za duży do załączenia, nawet po kompresji."],
   "0fcedfe017ea763a": [
     "Nie udało się przywrócić ",
@@ -14168,35 +14171,16 @@
   "3c43e9015b30c072": "You already have every workflow and role it has, at its latest version.",
   "62d7b70cd89558dc": "Couldn't import",
   "58646490b29e62cf": "Reachable",
+  "9761a7e659ae0748": "New workflow",
+  "0bd667c01987def9": "New role",
   "b43641ed4dc3539a": "Przepływy pracy",
   "5fe9c8f3a4175a57": "Roles",
   "9bf458a99c14540c": ["New features use ", ["name"]],
-  "2b06ed53e478a149": "No environments connected",
-  "52ae08003a0e41de": "No connected environment runs feature crews",
   "f78e1bfd900f78dd": "No workflows yet. A feature follows a workflow: its lead takes the brief and hands work to the workflow's crew.",
   "d3c803b1d20c7702": "No roles yet. A workflow's crew are roles.",
-  "813a37c764e4d1af": [
-    "Could not load an environment's library: ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "277d078e1b656331": [
-    "Could not load ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "'s library: ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
+  "afd9724f0b32371b": "Przepływy pracy i role",
+  "4ff2cdd53ace0cc5": "To środowisko nie uruchamia zespołów funkcji.",
   "f466422a75684bc0": "This environment isn't connected.",
-  "9761a7e659ae0748": "New workflow",
-  "0bd667c01987def9": "New role",
   "f27a144be02c2513": "Set up a provider on this environment to give new roles a model.",
   "f93580b302349a13": "Add a role first. A workflow's crew are roles.",
   "ac8634ab29fcb968": "Workflow unavailable",
@@ -17112,6 +17096,50 @@
   "461ee89588d5a7df": "Dopasuj całe słowo",
   "d4e4b2126eba7df0": "Użyj wyrażenia regularnego",
   "fdf7427f8ae3ab9f": ["Szukaj w ", ["project"]],
+  "b22081731a91c44d": [
+    ["results"],
+    "+ wyników",
+    " w ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "pliku",
+        "few": "plikach",
+        "many": "plikach",
+        "other": "pliku"
+      }
+    ]
+  ],
+  "3a11ba8042e776cd": [
+    ["results"],
+    " ",
+    [
+      "resultCount",
+      "plural",
+      {
+        "one": "wynik",
+        "few": "wyniki",
+        "many": "wyników",
+        "other": "wyniku"
+      }
+    ],
+    " w ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "pliku",
+        "few": "plikach",
+        "many": "plikach",
+        "other": "pliku"
+      }
+    ]
+  ],
   "3f7cc599f76d9a2b": "Sprawdzanie dostępu do plików…",
   "1dba319be363366f": "Brak wyników.",
   "c1e21a2592faaa88": "Pisz, aby przeszukać cały projekt.",
@@ -20652,6 +20680,21 @@
   "acceecbca182eb36": "Szukaj checkoutów",
   "5e169fb3b957638c": "Zakres projektów",
   "3a062e698b951ddc": "Niedostępny projekt",
+  "0c4a91cc96ab7c62": {
+    "t": "span",
+    "i": 1,
+    "c": [
+      {
+        "t": "span",
+        "i": 2,
+        "c": "Stosowanie ustawień na"
+      },
+      {
+        "i": 3,
+        "v": "v"
+      }
+    ]
+  },
   "4621c679ba854397": [
     {
       "t": "span",
@@ -23803,9 +23846,186 @@
   "8e97cf734b4463e7": "Utwórz",
   "2ec0d5108fd6cebe": "Nie ma jeszcze workflowów. Utwórz tu pierwszy plik albo poproś agenta, żeby napisał jeden w tym folderze.",
   "5601350626e8cfe9": "Nie wczytuje się",
-  "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
+  "4ac409f8bf70ce6e": "Inne",
+  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
+  "e9afc8b777d5ad22": "Tego uruchomienia tu nie ma",
   "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
+  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
+  "7f9ba1635ae9dda1": "Uruchomienia workflowów",
+  "7782481f5c90d8ae": "Pytania czekające na ciebie",
+  "929542200fbf35bf": "Filtruj",
+  "6ab17ee6d574224b": "Filtruj uruchomienia",
+  "d3f471b112c784d1": "Filtruj pytania",
+  "7a14fd27fb7d2023": "Workflow",
+  "1f234f546c8cb9d5": "Wszystkie workflowy",
+  "1678039af0cea7ea": "Rodzaj pytania",
+  "543a3951db444a35": "Wszystkie rodzaje",
+  "a38e1ea592180dcf": "Kolejność",
+  "ac0aa5d12ede894b": "Wczytywanie uruchomień workflowów",
+  "cbffef669b8d6c8f": "Jeszcze się nie uruchomiło.",
+  "3c5913885f50099a": "Żadne uruchomienie nie pasuje do filtra.",
+  "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
+  "42db5ac20ca78625": "Żadne pytanie nie pasuje do filtra.",
+  "9df234c85ea4dd13": "Uruchomienia",
+  "cf89c8609f7d9be1": "Pytania",
+  "ddb4eff81475fcdd": "Zamknięte gdzie indziej",
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " uruchomienie"],
+        "few": [["count"], " uruchomienia"],
+        "many": [["count"], " uruchomień"],
+        "other": [["count"], " uruchomienia"]
+      }
+    ]
+  ],
+  "6e273cbecdaed47a": [["count"], " czeka na ciebie"],
+  "eea200a1bede92b3": [["count"], " oczekuje"],
+  "417e75621733422e": [["count"], " z odpowiedzią"],
+  "63b544ca065ab8d5": "Ukryj pominięte",
+  "8ee0c7ef7b01eb58": ["Pokaż ", ["count"], " pominiętych"],
+  "db71c0643c33a4eb": "Wybrane uruchomienie",
+  "1a0156884c000be7": "Wybrane pytanie",
+  "e9a2106deb26d981": "Wróć do listy",
+  "60fbd9ca94b40a70": ["Powód dla ", ["title"]],
+  "f12c220132c148da": "Powód (r). Dołączany do wybranej odpowiedzi.",
+  "df319c2f329d9589": "Uruchomienie",
+  "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
+  "43940245d18474c4": "Otwórz w przeglądarce",
+  "5b2d286c615193ef": "Powiązany element",
+  "3b1102df77761fb7": "Nic tu na ciebie nie czeka.",
+  "6abe01667275d0ab": "Kolejka pusta.",
+  "98c3e3f0f7430d74": [["count"], " z odpowiedzią w tej sesji. "],
+  "032890dd9de2a6a3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " kolejne czeka poza tym filtrem."],
+        "few": [["count"], " kolejne czekają poza tym filtrem."],
+        "many": [["count"], " kolejnych czeka poza tym filtrem."],
+        "other": [["count"], " kolejnych czeka poza tym filtrem."]
+      }
+    ]
+  ],
+  "ca238566fb4e2e4a": "Skróty klawiszowe",
+  "cae5c3205c01d062": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "Plik workflowu ma problem."
+    },
+    " ",
+    "Ostatnia wersja, która działała, nadal działa."
+  ],
+  "ed8ce6ebc73dc12d": "Otwórz plik",
+  "145e1f7503ba3b2c": [
+    "To środowisko nie ma uruchomienia z tym linkiem.",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Powrót do uruchomień"
+    }
+  ],
+  "783e616cb0476c17": [
+    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definicjach"
+    },
+    ", albo poproś agenta.",
+    " ",
+    {
+      "t": "a",
+      "i": 2,
+      "c": "Przeczytaj przewodnik"
+    }
+  ],
+  "4af0894e3bf41cce": "Wczytywanie uruchomienia…",
+  "5d8d278ff828102d": "Wszystkie workflowy",
+  "3b0f1659172107e4": "Wszystkie rodzaje",
+  "33f61ceb98a7f91d": "Od najstarszych",
+  "fafb84c35e1cd95d": "Od najnowszych",
+  "7934a79b6cf5cf3e": "Wróć do listy",
+  "5609160185fd6322": [
+    "zadane",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "c98009be9a273b31": "Otwórz uruchomienie",
+  "92b3fd4692be3196": "To pytanie zostało zamknięte gdzie indziej, więc nie można na nie tu odpowiedzieć. Naciśnij J, aby przejść do następnego.",
+  "4533c2667c3e567d": [
+    "Odpowiedziano: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Uruchomienie trwa dalej bez ciebie."
+  ],
+  "77073122a060f708": [
+    "Wysyłanie: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "…"
+  ],
+  "04d149d37bd64a45": [
+    "Bez odpowiedzi: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Nic się nie zmieniło; spróbuj ponownie."
+  ],
+  "0dba2de5d251a13e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wymaga powodu. Wpisz go, a potem naciśnij"
+  ],
+  "6e6338dff630da85": [
+    "Wysłać odpowiedź ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "? Naciśnij"
+  ],
+  "5dcc608130058a91": "Możesz przeczytać to pytanie, ale nie możesz tu na nie odpowiedzieć.",
+  "5a67b54b4d3b5e88": "Wybierz numerem i zatwierdź Enterem albo kliknij opcję.",
+  "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
+  "a0853e7a9b995cd3": "Wróć do decyzji",
+  "1513a15edb785f58": "Wróć do uruchomienia",
+  "a9daa49a2cea608e": "Wróć do pytania",
+  "b46c8cabe10d10dc": "Co zrobiło uruchomienie",
+  "6bc7d41e095831d3": "Pokaż wszystkie",
+  "fab2b840662befd1": "wróć do decyzji",
+  "10adc9b6e0f77f91": "wróć do uruchomienia",
+  "63b70a451c08e1aa": "wróć do listy",
+  "0bfd940ca0057c26": "przewiń",
+  "4150fabf1c2ab1e0": "jego kontrolki",
+  "80c048a9aa342fd6": "przesuń",
+  "ad54b42fb39e5444": "przechodź między kontrolkami",
+  "88e1a60a5763ae49": "naciśnij",
+  "6ae2c21c8ce9a9be": "wybierz opcję",
+  "ed21071d64e5b294": "zatwierdź",
+  "de36e8073b449873": "anuluj",
+  "de83551dc1d3e27f": "otwórz powiązany element",
+  "0f2d3267c005ee86": "powód",
+  "e5f0a740f34abf81": "otwórz uruchomienie",
+  "b64bad46b0393fcc": "czytaj uruchomienie",
+  "8779da9f65deb1b4": "filtruj",
   "115c69de3202f664": "Otwórz",
   "a7cada74ffde72c4": [
     [
@@ -23881,7 +24101,6 @@
   "00bca85ab38e38e2": "Dlaczego się wstrzymało",
   "8c4411e98c9b2ba2": ["Wstrzymano na ", ["step"]],
   "cd3a5d96dda4cc72": "Nie udało się odpowiedzieć na pytanie",
-  "60fbd9ca94b40a70": ["Powód dla ", ["title"]],
   "b309ef79a47395cb": "Dlaczego, w jednym zdaniu. Pójdzie z każdą odpowiedzią, którą wybierzesz.",
   "004c41aff9c97873": "Uruchomienia",
   "2996e0b92cb5a68f": [
@@ -23978,7 +24197,6 @@
       "v": "v"
     }
   ],
-  "c98009be9a273b31": "Otwórz uruchomienie",
   "1c8fbdd3d75ac3ae": [
     "Wątek na ",
     {
@@ -23989,6 +24207,7 @@
   "3d9761e81798fcd8": "Wznów",
   "8cebd63fc4c967d5": "Uruchamia się ponownie tylko nieudany krok; to, co zostało zakończone przed nim, jest zachowywane.",
   "bc1e0a2a0f1e9552": "Potrzebuje Ciebie",
+  "baafd874834e2074": "Przejdź do decyzji",
   "5ff658b6115e1070": [
     "zapytał",
     " ",
@@ -24008,65 +24227,22 @@
     },
     " wymaga podania powodu."
   ],
-  "7f9ba1635ae9dda1": "Uruchomienia workflowów",
-  "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
-  "e9afc8b777d5ad22": "Tego uruchomienia tu nie ma",
-  "4ac409f8bf70ce6e": "Inne",
-  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
-  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
-  "7a14fd27fb7d2023": "Workflow",
-  "543a3951db444a35": "Wszystkie rodzaje",
-  "cbffef669b8d6c8f": "Jeszcze się nie uruchomiło.",
-  "63b544ca065ab8d5": "Ukryj pominięte",
-  "8ee0c7ef7b01eb58": ["Pokaż ", ["count"], " pominiętych"],
-  "cae5c3205c01d062": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Plik workflowu ma problem."
-    },
-    " ",
-    "Ostatnia wersja, która działała, nadal działa."
-  ],
-  "ed8ce6ebc73dc12d": "Otwórz plik",
-  "145e1f7503ba3b2c": [
-    "To środowisko nie ma uruchomienia z tym linkiem.",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Powrót do uruchomień"
-    }
-  ],
-  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
-  "783e616cb0476c17": [
-    "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
-    " ",
-    {
-      "t": "button",
-      "i": 1,
-      "c": "Definicjach"
-    },
-    ", albo poproś agenta.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Przeczytaj przewodnik"
-    }
-  ],
-  "5d8d278ff828102d": "Wszystkie workflowy",
-  "3b0f1659172107e4": "Wszystkie rodzaje",
+  "5b89593fcd070edf": "możliwe zawieszenie",
   "16f1a3f1b6ae2035": "Ten wątek już tam nie ma.",
   "4963c6955bddfb92": "Wczytywanie wątku…",
   "11dd359b78813cb2": "Okruszek workflowów",
   "6dee991a67aeabcf": "Środowisko",
+  "1cc2901cea59419c": "Sposób wyświetlania workflowów",
+  "5a91caa9e89d9378": "Definicje",
   "97c2f81dfd3f97c7": "Workflowy są wyłączone",
   "6b3d4937bd201f1a": "Brak połączonego środowiska",
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",
   "2d6107cb78382d08": "Workflowy",
   "16f7df687349b399": "Definicje",
+  "bf25ea7a59cfa33d": "Potrzebuje Ciebie",
+  "ff20ebd6cbe36638": "Wszystkie uruchomienia",
   "f0a212aadfe1257b": "Wczytywanie edytora…",
+  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
   "20f194e003885e95": [
     "Włącz je dla tego serwera w",
     " ",
@@ -24250,182 +24426,5 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
-  "b22081731a91c44d": [
-    ["results"],
-    "+ wyników",
-    " w ",
-    ["files"],
-    " ",
-    [
-      "fileCount",
-      "plural",
-      {
-        "one": "pliku",
-        "few": "plikach",
-        "many": "plikach",
-        "other": "pliku"
-      }
-    ]
-  ],
-  "3a11ba8042e776cd": [
-    ["results"],
-    " ",
-    [
-      "resultCount",
-      "plural",
-      {
-        "one": "wynik",
-        "few": "wyniki",
-        "many": "wyników",
-        "other": "wyniku"
-      }
-    ],
-    " w ",
-    ["files"],
-    " ",
-    [
-      "fileCount",
-      "plural",
-      {
-        "one": "pliku",
-        "few": "plikach",
-        "many": "plikach",
-        "other": "pliku"
-      }
-    ]
-  ],
-  "7782481f5c90d8ae": "Pytania czekające na ciebie",
-  "929542200fbf35bf": "Filtruj",
-  "6ab17ee6d574224b": "Filtruj uruchomienia",
-  "d3f471b112c784d1": "Filtruj pytania",
-  "1f234f546c8cb9d5": "Wszystkie workflowy",
-  "1678039af0cea7ea": "Rodzaj pytania",
-  "a38e1ea592180dcf": "Kolejność",
-  "ac0aa5d12ede894b": "Wczytywanie uruchomień workflowów",
-  "3c5913885f50099a": "Żadne uruchomienie nie pasuje do filtra.",
-  "42db5ac20ca78625": "Żadne pytanie nie pasuje do filtra.",
-  "9df234c85ea4dd13": "Uruchomienia",
-  "cf89c8609f7d9be1": "Pytania",
-  "ddb4eff81475fcdd": "Zamknięte gdzie indziej",
-  "6e273cbecdaed47a": [["count"], " czeka na ciebie"],
-  "eea200a1bede92b3": [["count"], " oczekuje"],
-  "417e75621733422e": [["count"], " z odpowiedzią"],
-  "db71c0643c33a4eb": "Wybrane uruchomienie",
-  "1a0156884c000be7": "Wybrane pytanie",
-  "e9a2106deb26d981": "Wróć do listy",
-  "f12c220132c148da": "Powód (r). Dołączany do wybranej odpowiedzi.",
-  "df319c2f329d9589": "Uruchomienie",
-  "43940245d18474c4": "Otwórz w przeglądarce",
-  "5b2d286c615193ef": "Powiązany element",
-  "3b1102df77761fb7": "Nic tu na ciebie nie czeka.",
-  "6abe01667275d0ab": "Kolejka pusta.",
-  "98c3e3f0f7430d74": [["count"], " z odpowiedzią w tej sesji. "],
-  "ca238566fb4e2e4a": "Skróty klawiszowe",
-  "4af0894e3bf41cce": "Wczytywanie uruchomienia…",
-  "33f61ceb98a7f91d": "Od najstarszych",
-  "fafb84c35e1cd95d": "Od najnowszych",
-  "7934a79b6cf5cf3e": "Wróć do listy",
-  "5609160185fd6322": [
-    "zadane",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "92b3fd4692be3196": "To pytanie zostało zamknięte gdzie indziej, więc nie można na nie tu odpowiedzieć. Naciśnij J, aby przejść do następnego.",
-  "4533c2667c3e567d": [
-    "Odpowiedziano: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Uruchomienie trwa dalej bez ciebie."
-  ],
-  "77073122a060f708": [
-    "Wysyłanie: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "…"
-  ],
-  "04d149d37bd64a45": [
-    "Bez odpowiedzi: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Nic się nie zmieniło; spróbuj ponownie."
-  ],
-  "0dba2de5d251a13e": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " wymaga powodu. Wpisz go, a potem naciśnij"
-  ],
-  "6e6338dff630da85": [
-    "Wysłać odpowiedź ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "? Naciśnij"
-  ],
-  "5dcc608130058a91": "Możesz przeczytać to pytanie, ale nie możesz tu na nie odpowiedzieć.",
-  "5a67b54b4d3b5e88": "Wybierz numerem i zatwierdź Enterem albo kliknij opcję.",
-  "2c88228dcf68136f": "Kliknij opcję albo naciśnij Esc i wybierz numerem.",
-  "a0853e7a9b995cd3": "Wróć do decyzji",
-  "1513a15edb785f58": "Wróć do uruchomienia",
-  "a9daa49a2cea608e": "Wróć do pytania",
-  "b46c8cabe10d10dc": "Co zrobiło uruchomienie",
-  "6bc7d41e095831d3": "Pokaż wszystkie",
-  "fab2b840662befd1": "wróć do decyzji",
-  "10adc9b6e0f77f91": "wróć do uruchomienia",
-  "63b70a451c08e1aa": "wróć do listy",
-  "0bfd940ca0057c26": "przewiń",
-  "4150fabf1c2ab1e0": "jego kontrolki",
-  "80c048a9aa342fd6": "przesuń",
-  "ad54b42fb39e5444": "przechodź między kontrolkami",
-  "88e1a60a5763ae49": "naciśnij",
-  "6ae2c21c8ce9a9be": "wybierz opcję",
-  "ed21071d64e5b294": "zatwierdź",
-  "de36e8073b449873": "anuluj",
-  "de83551dc1d3e27f": "otwórz powiązany element",
-  "0f2d3267c005ee86": "powód",
-  "e5f0a740f34abf81": "otwórz uruchomienie",
-  "b64bad46b0393fcc": "czytaj uruchomienie",
-  "8779da9f65deb1b4": "filtruj",
-  "baafd874834e2074": "Przejdź do decyzji",
-  "5b89593fcd070edf": "możliwe zawieszenie",
-  "1cc2901cea59419c": "Sposób wyświetlania workflowów",
-  "5a91caa9e89d9378": "Definicje",
-  "bf25ea7a59cfa33d": "Potrzebuje Ciebie",
-  "ff20ebd6cbe36638": "Wszystkie uruchomienia",
-  "53df0600313b6fc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " uruchomienie"],
-        "few": [["count"], " uruchomienia"],
-        "many": [["count"], " uruchomień"],
-        "other": [["count"], " uruchomienia"]
-      }
-    ]
-  ],
-  "032890dd9de2a6a3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " kolejne czeka poza tym filtrem."],
-        "few": [["count"], " kolejne czekają poza tym filtrem."],
-        "many": [["count"], " kolejnych czeka poza tym filtrem."],
-        "other": [["count"], " kolejnych czeka poza tym filtrem."]
-      }
-    ]
-  ]
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
 }

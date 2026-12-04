@@ -49,6 +49,9 @@ const fromStudio = {
 // Stable arrays, like the query results the real hook returns.
 const state = vi.hoisted(() => ({
   connected: true,
+  machine: "laptop" as string | null,
+  studioRoles: [] as RoleConfig[],
+  studioWorkflows: [] as WorkflowConfig[],
   roles: [] as RoleConfig[],
   workflows: [] as WorkflowConfig[],
   canEditRoles: true,
@@ -59,6 +62,8 @@ const state = vi.hoisted(() => ({
 
 function setup(roles: RoleConfig[], workflows: WorkflowConfig[] = []) {
   state.connected = true;
+  state.machine = "laptop";
+  state.studioRoles = [];
   state.roles = roles;
   state.workflows = workflows;
   state.canEditRoles = true;
@@ -72,8 +77,8 @@ function setup(roles: RoleConfig[], workflows: WorkflowConfig[] = []) {
 
 vi.mock(import("../../state/library"), async (original) => {
   const { EnvironmentId } = await import("@t3tools/contracts");
-  const libraries = () =>
-    state.connected
+  const libraries = () => [
+    ...(state.connected
       ? [
           {
             environmentId: EnvironmentId.make("laptop"),
@@ -82,11 +87,22 @@ vi.mock(import("../../state/library"), async (original) => {
             error: null,
           },
         ]
-      : [];
+      : []),
+    {
+      environmentId: EnvironmentId.make("studio"),
+      roles: state.studioRoles,
+      workflows: state.studioWorkflows,
+      error: null,
+    },
+  ];
+  return { ...(await original()), useLibraries: libraries as never };
+});
+vi.mock(import("../settings/SettingsScopeContext"), async (original) => {
+  const { EnvironmentId } = await import("@t3tools/contracts");
   return {
     ...(await original()),
-    useLibraries: libraries as never,
-    useLibraryByEnvironment: libraries as never,
+    useSettingsMachineId: (() =>
+      state.machine === null ? null : EnvironmentId.make(state.machine)) as never,
   };
 });
 vi.mock(import("../../state/roles"), async (original) => {
@@ -135,7 +151,8 @@ vi.mock(import("../../state/use-atom-command"), async (original) => {
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
   useEnvironmentIdentities: (() => []) as never,
-  usePrimaryEnvironmentId: (() => null) as never,
+  useConnectedEnvironmentIds: (() =>
+    state.connected ? ["laptop", "studio"] : ["studio"]) as never,
 }));
 vi.mock(import("../../hooks/useSettings"), async (original) => ({
   ...(await original()),
@@ -145,28 +162,26 @@ vi.mock(import("../../hooks/useSettings"), async (original) => ({
 describe("LibraryPage", () => {
   it("keeps a selected role's unsaved edits across a disconnect and reconnect", async () => {
     setup([reviewer]);
-    const selection = { environmentId, roleId: reviewer.id };
-    await using screen = await render(<LibraryPage kind="role" search={selection} />);
+    const selection = { roleId: reviewer.id };
+    await using screen = await render(<LibraryPage search={selection} />);
     const instructions = page.getByRole("textbox", { name: "Instructions" });
     await expect.element(instructions).toHaveTextContent("Review the change");
     await userEvent.fill(instructions, "Review the change for security");
 
     state.connected = false;
-    await screen.rerender(<LibraryPage kind="role" search={selection} />);
+    await screen.rerender(<LibraryPage search={selection} />);
     await expect.element(instructions).toHaveTextContent("Review the change for security");
+    await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
 
     state.connected = true;
-    await screen.rerender(<LibraryPage kind="role" search={selection} />);
+    await screen.rerender(<LibraryPage search={selection} />);
     await expect.element(instructions).toHaveTextContent("Review the change for security");
   });
 
   it("saves a workflow's crew, and keeps Feature delivery from being deleted", async () => {
     setup([reviewer, designer], [featureDelivery]);
     await using _screen = await render(
-      <LibraryPage
-        kind="workflow"
-        search={{ environmentId, workflowId: FEATURE_DELIVERY_WORKFLOW_ID }}
-      />,
+      <LibraryPage search={{ workflowId: FEATURE_DELIVERY_WORKFLOW_ID }} />,
     );
     await expect.element(page.getByRole("button", { name: "Save workflow" })).toBeDisabled();
     await expect
@@ -191,12 +206,12 @@ describe("LibraryPage", () => {
     const toggle = page.getByRole("switch", { name: "New features use Reviewer" });
     state.canEditRoles = false;
     {
-      await using _screen = await render(<LibraryPage kind="role" search={{}} />);
+      await using _screen = await render(<LibraryPage search={{}} />);
       await expect.element(toggle).toHaveAttribute("data-disabled");
     }
 
     state.canEditRoles = true;
-    await using _screen = await render(<LibraryPage kind="role" search={{}} />);
+    await using _screen = await render(<LibraryPage search={{}} />);
     await userEvent.click(toggle);
     expect(state.updateRole).toHaveBeenCalledWith({
       environmentId,
@@ -206,15 +221,13 @@ describe("LibraryPage", () => {
 
   it("says when the selected role no longer exists", async () => {
     setup([reviewer]);
-    await using _screen = await render(
-      <LibraryPage kind="role" search={{ environmentId, roleId: "role:designer" }} />,
-    );
+    await using _screen = await render(<LibraryPage search={{ roleId: "role:designer" }} />);
     await expect.element(page.getByText("Role unavailable")).toBeInTheDocument();
   });
 
   it("shows where an imported role came from, and that its source has a newer one", async () => {
     setup([{ ...reviewer, importedFrom: fromStudio }]);
-    await using _screen = await render(<LibraryPage kind="role" search={{}} />);
+    await using _screen = await render(<LibraryPage search={{}} />);
     await expect.element(page.getByText(/From Studio VPS/)).toBeInTheDocument();
     await expect.element(page.getByText("Update available")).toBeInTheDocument();
     // An import is editable, so its switch works.
@@ -225,9 +238,7 @@ describe("LibraryPage", () => {
 
   it("takes an imported role's update from its source", async () => {
     setup([{ ...reviewer, importedFrom: fromStudio }]);
-    await using _screen = await render(
-      <LibraryPage kind="role" search={{ environmentId, roleId: reviewer.id }} />,
-    );
+    await using _screen = await render(<LibraryPage search={{ roleId: reviewer.id }} />);
     await expect.element(page.getByText("Update available from Studio VPS")).toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "Take update" }));
     expect(state.importItems).toHaveBeenCalledWith({
@@ -243,8 +254,8 @@ describe("LibraryPage", () => {
 
   it("shows what was taken once an update lands", async () => {
     setup([{ ...reviewer, importedFrom: fromStudio }]);
-    const selection = { environmentId, roleId: reviewer.id };
-    await using screen = await render(<LibraryPage kind="role" search={selection} />);
+    const selection = { roleId: reviewer.id };
+    await using screen = await render(<LibraryPage search={selection} />);
     const instructions = page.getByRole("textbox", { name: "Instructions" });
     await expect.element(instructions).toHaveTextContent("Review the change");
 
@@ -256,7 +267,7 @@ describe("LibraryPage", () => {
         importedFrom: { ...fromStudio, revision: 3, localRevision: 2, available: null },
       },
     ];
-    await screen.rerender(<LibraryPage kind="role" search={selection} />);
+    await screen.rerender(<LibraryPage search={selection} />);
     await expect.element(instructions).toHaveTextContent("Review the change and its tests");
   });
 
@@ -285,9 +296,7 @@ describe("LibraryPage", () => {
         ],
       },
     ]);
-    await using _screen = await render(
-      <LibraryPage kind="role" search={{ environmentId, roleId: reviewer.id }} />,
-    );
+    await using _screen = await render(<LibraryPage search={{ roleId: reviewer.id }} />);
     await expect.element(page.getByText("Imported on")).toBeInTheDocument();
     await userEvent.fill(page.getByRole("textbox", { name: "Instructions" }), "Review it all");
     await userEvent.click(page.getByRole("button", { name: "Save role" }));
@@ -302,5 +311,54 @@ describe("LibraryPage", () => {
         alsoUpdateOn: [{ environmentId: studio, replacesEdits: false }],
       }),
     });
+  });
+
+  it("lists the picked machine's workflows, then its roles, each with its own New action", async () => {
+    setup([reviewer], [featureDelivery]);
+    await using _screen = await render(<LibraryPage search={{}} />);
+    await expect
+      .element(page.getByRole("heading", { name: "Workflows and roles" }))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole("heading", { name: "Workflows", exact: true }))
+      .toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Roles", exact: true })).toBeVisible();
+    await expect.element(page.getByText("Feature delivery")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "New workflow" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "New role" })).toBeVisible();
+  });
+
+  it("shows only the picked machine's library", async () => {
+    setup([reviewer]);
+    state.studioRoles = [designer];
+    state.machine = "studio";
+    await using _screen = await render(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("Designer")).toBeVisible();
+    await expect.element(page.getByText("Reviewer")).not.toBeInTheDocument();
+  });
+
+  it("says when the picked machine isn't connected", async () => {
+    setup([reviewer]);
+    state.connected = false;
+    await using _screen = await render(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
+  });
+
+  it("says when a loaded machine disconnects, and lists it again once it's back", async () => {
+    setup([reviewer]);
+    await using screen = await render(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("Reviewer")).toBeVisible();
+
+    state.connected = false;
+    await screen.rerender(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("This environment isn't connected.")).toBeVisible();
+    await expect.element(page.getByText("Reviewer")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Import from…" }))
+      .not.toBeInTheDocument();
+
+    state.connected = true;
+    await screen.rerender(<LibraryPage search={{}} />);
+    await expect.element(page.getByText("Reviewer")).toBeVisible();
   });
 });

@@ -122,7 +122,7 @@ export function BotsListSidebar() {
     close();
     void navigate({
       to: BOTS_SETTINGS_PATH,
-      search: { environmentId: creationEnvironmentId, new: true },
+      search: { machine: creationEnvironmentId, new: true },
     });
   };
 
@@ -467,7 +467,7 @@ const BotsListBotRow = memo(function BotsListBotRow({
               onNavigate();
               void navigate({
                 to: BOTS_SETTINGS_PATH,
-                search: { environmentId: member.environmentId, botId: member.botId },
+                search: { machine: member.environmentId, botId: member.botId },
               });
             }
           : null

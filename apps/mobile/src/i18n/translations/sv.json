@@ -5821,8 +5821,7 @@
   "fabf341453338782": "Tangentbord",
   "c9fdb65e43b1029c": "Röst",
   "03027d58fe8e299a": "Bottar",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Arbetsflöden",
+  "afd9724f0b32371b": "Arbetsflöden och roller",
   "5a3adb05c85b9664": "Importera från…",
   "16da8b4d8924a6a2": "Chatt",
   "c1d65ff684515b18": "Schemalagda uppgifter",
@@ -9855,7 +9854,6 @@
     },
     " på inloggningssidan."
   ],
-  "d0d08ff085e0928d": "Välj en ansluten miljö som kör en besättning.",
   "b10ae6065e6c2f3f": "Inte tillgängligt på den här plattformen",
   "776b57ff6b80a04d": "Sök i inställningar",
   "851798a4c85015c2": "Kontrollerar",
@@ -10181,6 +10179,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " av ", ["count"]],
   "de8c535b20542f32": "Glöm",
   "c067130b3f0daf9d": ["Glöm ", ["title"]],
+  "d0d08ff085e0928d": "Välj en ansluten miljö som kör en besättning.",
+  "2d6107cb78382d08": "Arbetsflöden",
+  "354200e4ad063523": "Roller",
   "a71ffae963a09dca": "Välj en inställning",
   "75ade74292559f5e": "Överst",
   "0406a08168fb1f93": "Mitten",
@@ -10478,6 +10479,8 @@
   "b20b211e83d282ce": "köa",
   "70e10e8240b25752": "styr om",
   "29af836a9813fd87": "medan agenten körs",
+  "c0eaf0b8b284c44e": "roller",
+  "4493109544abe986": "team",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12582,7 +12585,6 @@
   "386970de589b9a12": "Vad ska agenten göra varje gång?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": ["Ändra ordning på ", ["item"]],
-  "cad1b4daa85f3b10": "Filtrera miljöer och projekt i inställningar",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12594,6 +12596,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Alla anslutna miljöer",
+  "5517dfe58a4742e8": "Filtrera inställningsmiljöer",
+  "cad1b4daa85f3b10": "Filtrera miljöer och projekt i inställningar",
   "a5e29a3587e3625c": [["project"], " · Arkiverat"],
   "5b447cf6a1f6c98e": "Stäng det juridiska dokumentet",
   "911df238f32f635f": "Öppna juridiska dokument i extern webbläsare",

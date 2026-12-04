@@ -131,6 +131,8 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`while the agent is running`,
   ],
   SettingsWorkflows: [
+    msg({ context: "settings search keyword" })`roles`,
+    msg({ context: "settings search keyword" })`crew`,
     msg({ context: "settings search keyword" })`feature delivery`,
     msg({ context: "settings search keyword" })`lead`,
     msg({ context: "settings search keyword" })`instructions`,

@@ -5916,8 +5916,7 @@
   "fabf341453338782": "Tastatur",
   "c9fdb65e43b1029c": "Spracheingabe",
   "03027d58fe8e299a": "Bots",
-  "5fe9c8f3a4175a57": "Roles",
-  "b43641ed4dc3539a": "Workflows",
+  "afd9724f0b32371b": "Workflows und Rollen",
   "5a3adb05c85b9664": "Importieren von…",
   "16da8b4d8924a6a2": "Chat",
   "c1d65ff684515b18": "Geplante Aufgaben",
@@ -9962,7 +9961,6 @@
     },
     " auf der Anmeldeseite ein."
   ],
-  "d0d08ff085e0928d": "Wähle eine verbundene Umgebung, die eine Crew ausführt.",
   "b10ae6065e6c2f3f": "Auf dieser Plattform nicht verfügbar",
   "776b57ff6b80a04d": "Einstellungen durchsuchen",
   "851798a4c85015c2": "Wird geprüft",
@@ -10288,6 +10286,9 @@
   "149b7764c5cbf7b3": [["title"], ", ", ["kind"], ", ", ["position"], " von ", ["count"]],
   "de8c535b20542f32": "Vergessen",
   "c067130b3f0daf9d": [["title"], " vergessen"],
+  "d0d08ff085e0928d": "Wähle eine verbundene Umgebung, die eine Crew ausführt.",
+  "2d6107cb78382d08": "Workflows",
+  "354200e4ad063523": "Rollen",
   "a71ffae963a09dca": "Einstellung auswählen",
   "75ade74292559f5e": "Oben",
   "0406a08168fb1f93": "Mitte",
@@ -10594,6 +10595,8 @@
   "b20b211e83d282ce": "warteschlange",
   "70e10e8240b25752": "umlenken",
   "29af836a9813fd87": "während der agent läuft",
+  "c0eaf0b8b284c44e": "rollen",
+  "4493109544abe986": "crew",
   "f1f32e0281dba0ef": "feature delivery",
   "a3ffbf1a611a54dd": "lead",
   "677fca10dcd41a96": "instructions",
@@ -12762,7 +12765,6 @@
   "386970de589b9a12": "Was soll der Agent jedes Mal tun?",
   "3c6e7b02cb4c62de": "Prompt",
   "640ef61ba6165793": [["item"], " neu anordnen"],
-  "cad1b4daa85f3b10": "Umgebungen und Projekte der Einstellungen filtern",
   "2cc08647bf57a097": [
     [
       "count",
@@ -12774,6 +12776,8 @@
     ]
   ],
   "02696cd6db3aca1f": "Alle verbundenen Umgebungen",
+  "5517dfe58a4742e8": "Einstellungsumgebungen filtern",
+  "cad1b4daa85f3b10": "Umgebungen und Projekte der Einstellungen filtern",
   "a5e29a3587e3625c": [["project"], " · Archiviert"],
   "5b447cf6a1f6c98e": "Rechtsdokument schließen",
   "911df238f32f635f": "Rechtsdokumente im externen Browser öffnen",

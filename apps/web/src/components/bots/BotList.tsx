@@ -12,12 +12,13 @@ import { CSS } from "@dnd-kit/utilities";
 import { useAtomValue } from "@effect/atom-react";
 import type { Bot, EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { ChevronRightIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";
 import { botsEnvironment } from "../../state/bots";
-import { useBotList, useShownBotEnvironmentIds } from "../../state/botRail";
+import { useBotList, useConnectedBotEnvironmentIds } from "../../state/botRail";
 import { useProjects } from "../../state/entities";
 import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../../state/environments";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
@@ -32,46 +33,45 @@ import { groupProjectsByBot, moveBotTo } from "./bots.logic";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 
 /**
- * Settings → Bots' list: each shown environment's bots in rail order, dragged to reorder, then
- * the bots of offline environments as last seen. `onNew` adds one on an environment.
+ * Settings → Bots' list for one machine: its bots in rail order, dragged to reorder, or its bots
+ * as last seen while it's offline. `onNew` adds one.
  */
-export function BotList({ onNew }: { readonly onNew: (environmentId: EnvironmentId) => void }) {
-  const environmentIds = useShownBotEnvironmentIds();
-  const offline = useBotList()
-    .environments.filter((environment) => !environment.online)
-    .map((environment) => environment.environmentId);
-  const identities = useEnvironmentIdentities();
+export function BotList({
+  environmentId,
+  onNew,
+}: {
+  readonly environmentId: EnvironmentId | null;
+  readonly onNew: () => void;
+}) {
+  const gt = useGT();
+  const botEnvironmentIds = useConnectedBotEnvironmentIds();
+  const offline = useBotList().environments.some(
+    (environment) => environment.environmentId === environmentId && !environment.online,
+  );
   const connected = useConnectedEnvironmentIds();
-  const labelById = new Map(identities.map((identity) => [identity.environmentId, identity.label]));
-  const showTitles = environmentIds.length + offline.length > 1;
+  const title =
+    useEnvironmentIdentities().find((identity) => identity.environmentId === environmentId)
+      ?.label ?? gt`Environment`;
 
+  if (environmentId === null) {
+    return (
+      <p className="px-3 text-sm text-muted-foreground sm:px-4">
+        <T>No environments connected</T>
+      </p>
+    );
+  }
+  if (botEnvironmentIds.includes(environmentId)) {
+    return <EnvironmentBots environmentId={environmentId} title={title} onNew={onNew} />;
+  }
+  if (offline) return <OfflineEnvironmentBots environmentId={environmentId} title={title} />;
   return (
-    <>
-      {environmentIds.length === 0 ? (
-        <p className="px-3 text-sm text-muted-foreground sm:px-4">
-          {connected.length === 0
-            ? "No environments connected"
-            : "No connected environment runs bots"}
-        </p>
+    <p className="px-3 text-sm text-muted-foreground sm:px-4" role="status">
+      {connected.includes(environmentId) ? (
+        <T>This environment doesn't run bots.</T>
       ) : (
-        environmentIds.map((environmentId) => (
-          <EnvironmentBots
-            key={environmentId}
-            environmentId={environmentId}
-            title={labelById.get(environmentId) ?? "Environment"}
-            showTitle={showTitles}
-            onNew={() => onNew(environmentId)}
-          />
-        ))
+        <T>This environment isn't connected.</T>
       )}
-      {offline.map((environmentId) => (
-        <OfflineEnvironmentBots
-          key={environmentId}
-          environmentId={environmentId}
-          title={labelById.get(environmentId) ?? "Environment"}
-        />
-      ))}
-    </>
+    </p>
   );
 }
 
@@ -130,12 +130,10 @@ const DND_MODIFIERS = [restrictToVerticalAxis];
 function EnvironmentBots({
   environmentId,
   title,
-  showTitle,
   onNew,
 }: {
   readonly environmentId: EnvironmentId;
   readonly title: string;
-  readonly showTitle: boolean;
   readonly onNew: () => void;
 }) {
   const botsQuery = useEnvironmentQuery(botsEnvironment.list({ environmentId, input: {} }));
@@ -177,24 +175,7 @@ function EnvironmentBots({
   };
 
   return (
-    <SettingsSection
-      title={title}
-      hideTitle={!showTitle}
-      headerAction={
-        showTitle ? (
-          <Button
-            size="xs"
-            variant="ghost-muted"
-            aria-label={`Add a bot on ${title}`}
-            disabled={!canAdd}
-            onClick={onNew}
-          >
-            <PlusIcon />
-            Add
-          </Button>
-        ) : null
-      }
-    >
+    <SettingsSection title={title} hideTitle>
       {botsQuery.error ? (
         <p className="px-4 py-3 text-sm text-destructive" role="status">
           Could not load bots: {botsQuery.error}
@@ -266,7 +247,7 @@ function BotRow({
     >
       <Link
         to={BOTS_SETTINGS_PATH}
-        search={{ environmentId, botId: bot.id }}
+        search={{ machine: environmentId, botId: bot.id }}
         className="flex min-w-0 items-center gap-3 px-4 py-2.5 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         {...listeners}
       >
