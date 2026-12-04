@@ -103,9 +103,8 @@ const askListed = (shell: AskNowShell) =>
   (shell.connectionPhase === undefined || shell.connectionPhase === "connected");
 
 /**
- * An ask the person can see and answer now: one in a thread the lists show. A settled thread's
- * leftover plan or link card, an old question snoozed for later, and a cached shell from a
- * machine that isn't connected don't count.
+ * An ask the person can answer now. A settled thread's leftover plan or link card, an old question
+ * snoozed for later, and a cached shell from a machine that isn't connected don't count.
  */
 export function threadAsksYouNow(shell: AskNowShell, now: string): boolean {
   return askListed(shell) && !effectiveSnoozed(shell, { now });

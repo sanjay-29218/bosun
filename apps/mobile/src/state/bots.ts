@@ -122,8 +122,8 @@ let previousAsksKey = "";
 let previousAsks: ReadonlyArray<EnvironmentThreadShell> = [];
 
 /**
- * Threads asking you something now (`threadAsksYouNow`), in threads the lists show. The same
- * array comes back until that set changes, so counts skip streamed updates.
+ * Threads asking you something now (`threadAsksYouNow`). The same array comes back until that set
+ * changes, so counts skip streamed updates.
  */
 const askingShellsAtom = Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
   const shells = get(environmentThreadShells.visibleThreadShellsAtom);

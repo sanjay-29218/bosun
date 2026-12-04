@@ -903,9 +903,13 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   );
 });
 
+/** Whether a feature or bot request row has a line 3: a thread waiting on you, or crew to jump to. */
+const workGroupLineShows = (group: WorkGroup<EnvironmentThreadShell>) =>
+  waitingWorkGroupEntry(group) !== undefined || buildCrewRoster(group).length > 1;
+
 /**
  * Line 3 of a feature or bot request row: the thread waiting on you, and a menu of its crew for a
- * quick jump between threads. Nothing, when neither applies.
+ * quick jump between threads. Render it only when `workGroupLineShows`.
  */
 function ThreadListV2WorkGroupLine(props: {
   readonly group: WorkGroup<EnvironmentThreadShell>;
@@ -918,7 +922,6 @@ function ThreadListV2WorkGroupLine(props: {
   const waiting = waitingWorkGroupEntry(group);
   const threads = [group.primary, ...group.children.map((entry) => entry.thread)];
   const roster = buildCrewRoster(group);
-  if (!waiting && roster.length <= 1) return null;
   return (
     <View className="min-w-0 shrink flex-row items-center gap-1.5">
       {waiting ? (
@@ -1665,12 +1668,14 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     : rowAppearance.mutedForegroundClassName;
   // A feature or request row leads with where the work is; other threads with their tag.
   const work = props.workGroup ? (
-    <ThreadListV2WorkGroupLine
-      group={props.workGroup}
-      selected={selected}
-      mutedClassName={workMutedClassName}
-      onSelectThread={onSelectThread}
-    />
+    workGroupLineShows(props.workGroup) ? (
+      <ThreadListV2WorkGroupLine
+        group={props.workGroup}
+        selected={selected}
+        mutedClassName={workMutedClassName}
+        onSelectThread={onSelectThread}
+      />
+    ) : null
   ) : thread.feature || issue || crewMember !== null ? (
     <View className="min-w-0 flex-row items-center gap-2">
       {thread.feature ? (

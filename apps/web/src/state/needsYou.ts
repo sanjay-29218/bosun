@@ -13,7 +13,7 @@ let previous: ReadonlyArray<EnvironmentThreadShell> = [];
 
 /**
  * Threads asking you something now (`threadAsksYouNow`): approvals, questions and plans ready
- * for review, in threads the lists show. The same array comes back until that set changes, so
+ * for review, in threads you can answer now. The same array comes back until that set changes, so
  * readers skip streamed updates.
  */
 export const needsYouThreadsAtom = Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {

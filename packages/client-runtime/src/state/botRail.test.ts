@@ -608,6 +608,15 @@ describe("logicalBotProjectKeys", () => {
       new Set([local]),
     );
     expect(lists.owned.map((project) => project.id)).toEqual(["shared"]);
+    // Filtered to the remote machine, Social still lists the copy there through its hidden one.
+    expect([
+      ...railProjectKeys({
+        active: social,
+        allBots: bots,
+        projects: copies,
+        environmentFilter: new Set([remote]),
+      })!,
+    ]).toEqual(["remote:shared-copy"]);
   });
 
   it("splits an entry's projects into owned, addable on linked machines, and without bots", () => {

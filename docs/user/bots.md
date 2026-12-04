@@ -194,7 +194,7 @@ feature lead.
 The bot list sits at the left edge of the window: your pinned bots, then your pinned project
 managers, each with its latest message and how long ago it came. **Needs you** marks one waiting on
 you, a blue dot one that's working, and a plain dot before the time a finished run you haven't
-opened. Needs you counts only threads the list shows, so a settled thread, one snoozed until later,
+opened. Needs you counts only asks you can answer now, so a settled thread, one snoozed until later,
 one a tag filter hides, or one on a machine that isn't connected doesn't count. A bot stays working
 while a feature's crew is still at it, and an ask shows on every bot that owns a copy of its project
 and on its manager. They scroll above a group pinned to the bottom: **Bots**, **Automations**, **Pull

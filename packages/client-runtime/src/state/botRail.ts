@@ -328,7 +328,14 @@ export function railProjectKeys(input: {
   if (active === null) {
     return new Set(inEnvironment.map((project) => `${project.environmentId}:${project.id}`));
   }
-  const keys = logicalBotProjectKeys(active, input.allBots, inEnvironment);
+  // Copies are read from every environment: a shown copy can be the bot's through one it owns
+  // on a hidden machine, as its count already says.
+  const owned = logicalBotProjectKeys(active, input.allBots, input.projects);
+  const keys = new Set(
+    inEnvironment
+      .map((project) => `${project.environmentId}:${project.id}`)
+      .filter((key) => owned.has(key)),
+  );
   for (const project of input.scopedProjects ?? []) {
     if (environmentFilter === null || environmentFilter.has(project.environmentId)) {
       keys.add(`${project.environmentId}:${project.id}`);
