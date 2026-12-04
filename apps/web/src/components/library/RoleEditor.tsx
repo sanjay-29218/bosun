@@ -77,7 +77,7 @@ export function RoleModelPicker({
       lockedProvider={null}
       instanceEntries={entries}
       modelOptionsByInstance={modelOptions}
-      triggerAriaLabel={ariaLabel ?? gt("Model")}
+      triggerAriaLabel={ariaLabel ?? gt`Model`}
       {...(triggerLabel === undefined ? {} : { triggerLabel })}
       {...(disabled ? { disabled } : {})}
       onInstanceModelChange={(instanceId: ProviderInstanceId, model: string) =>
@@ -160,7 +160,7 @@ export function useSaveRole(environmentId: EnvironmentId) {
     if (result._tag === "Success") return true;
     toastManager.add({
       type: "error",
-      title: m(msg("Could not save {name}", { name: role.name })),
+      title: m(msg`Could not save ${{ name: role.name }}`),
       description: formatEnvironmentQueryError(result.cause),
     });
     return false;
@@ -214,7 +214,7 @@ export function RoleEditorForm({
   useUnsavedChangesGuard({
     unsaved: edited,
     saving,
-    message: gt("Leave without saving this role?"),
+    message: gt`Leave without saving this role?`,
   });
 
   const submit = async (alsoUpdateOn?: ReadonlyArray<LibraryPushTarget>) => {
@@ -260,41 +260,39 @@ export function RoleEditorForm({
       )}
       <fieldset disabled={saving || !canEdit} className="min-w-0 space-y-6">
         <SettingsSection
-          title={gt("Role", { $context: "section heading for a role's name and instructions" })}
+          title={gt({ context: "section heading for a role's name and instructions" })`Role`}
           hideTitle
         >
           <div className="space-y-5 px-3 py-4 sm:px-4">
-            <EditorField label={gt("Name")} htmlFor="crew-role-name">
+            <EditorField label={gt`Name`} htmlFor="crew-role-name">
               <Input
                 id="crew-role-name"
                 value={name}
                 maxLength={200}
-                placeholder={gt("Security reviewer")}
+                placeholder={gt`Security reviewer`}
                 onChange={(event) => setName(event.target.value)}
               />
             </EditorField>
-            <EditorField label={gt("Instructions")} htmlFor="crew-role-instructions">
+            <EditorField label={gt`Instructions`} htmlFor="crew-role-instructions">
               <InstructionsEditor
                 id="crew-role-instructions"
-                label={gt("Instructions")}
+                label={gt`Instructions`}
                 value={instructions}
                 maxLength={16_000}
                 size="lg"
                 disabled={saving || !canEdit}
-                placeholder={gt("What this role does and how it reports back")}
+                placeholder={gt`What this role does and how it reports back`}
                 onChange={setInstructions}
               />
             </EditorField>
           </div>
         </SettingsSection>
         <SettingsSection
-          title={gt("Runs with", { $context: "section heading: the models a role runs with" })}
+          title={gt({ context: "section heading: the models a role runs with" })`Runs with`}
         >
           <SettingsRow
-            title={gt("Model")}
-            description={gt(
-              "Model, reasoning and speed for this role's threads. They get every tool, with full access.",
-            )}
+            title={gt`Model`}
+            description={gt`Model, reasoning and speed for this role's threads. They get every tool, with full access.`}
             control={
               <RoleModelPicker
                 environmentId={environmentId}
@@ -332,10 +330,10 @@ export function RoleEditorForm({
           disabled={saving || (role !== null && !edited)}
           onClick={onCancel}
         >
-          {role ? gt("Discard", { $context: "verb, discards unsaved edits" }) : gt("Cancel")}
+          {role ? gt({ context: "verb, discards unsaved edits" })`Discard` : gt`Cancel`}
         </Button>
         <Button type="submit" size="sm" disabled={!canSave}>
-          {role ? gt("Save role") : gt("Add role")}
+          {role ? gt`Save role` : gt`Add role`}
         </Button>
       </div>
     </form>
@@ -386,16 +384,14 @@ function FallbackModelRow({
   );
   return (
     <SettingsRow
-      title={gt("Fallback model")}
-      description={gt(
-        "Used when this role's model can't run here, such as when its provider is out of usage.",
-      )}
+      title={gt`Fallback model`}
+      description={gt`Used when this role's model can't run here, such as when its provider is out of usage.`}
       status={status}
       resetAction={
         selection === null ? null : (
           <SettingResetButton
-            ariaLabel={gt("Use the Settings fallback")}
-            tooltip={gt("Use the Settings fallback")}
+            ariaLabel={gt`Use the Settings fallback`}
+            tooltip={gt`Use the Settings fallback`}
             disabled={disabled}
             onClick={() => onChange(null)}
           />
@@ -406,8 +402,8 @@ function FallbackModelRow({
           environmentId={environmentId}
           selection={selection ?? global ?? roleModel}
           disabled={disabled}
-          ariaLabel={gt("Fallback model")}
-          {...(selection === null ? { triggerLabel: gt("Settings fallback") } : {})}
+          ariaLabel={gt`Fallback model`}
+          {...(selection === null ? { triggerLabel: gt`Settings fallback` } : {})}
           onChange={onChange}
         />
       }

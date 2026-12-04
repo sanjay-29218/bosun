@@ -1,4 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useMessages } from "gt-react";
 import {
   chatWorkGroup,
   featureCardKey,
@@ -140,11 +141,12 @@ export function BoardBand(props: {
 
 export function PrChip(props: { readonly pullRequest: WorkPullRequest | null }) {
   const { pullRequest } = props;
+  const m = useMessages();
   if (!pullRequest) return null;
   const look = PULL_REQUEST_STATE_PRESENTATION[pullRequest.state ?? "open"];
   return (
     <span
-      aria-label={`PR #${pullRequest.number}, ${look.label.toLowerCase()}`}
+      aria-label={`PR #${pullRequest.number}, ${m(look.label).toLowerCase()}`}
       className="flex h-5.5 shrink-0 items-center gap-1 rounded-full border border-border/70 px-2 text-xs text-muted-foreground tabular-nums"
     >
       <look.Icon aria-hidden className={cn("size-3", look.toneClassName)} />#{pullRequest.number}

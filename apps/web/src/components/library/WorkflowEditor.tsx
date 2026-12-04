@@ -90,7 +90,7 @@ export function WorkflowEditorForm({
   useUnsavedChangesGuard({
     unsaved: edited,
     saving: busy,
-    message: gt("Leave without saving this workflow?"),
+    message: gt`Leave without saving this workflow?`,
   });
 
   const submit = async (alsoUpdateOn?: ReadonlyArray<LibraryPushTarget>) => {
@@ -116,7 +116,7 @@ export function WorkflowEditorForm({
         if (result._tag === "Success") return workflow.id;
         toastManager.add({
           type: "error",
-          title: m(msg("Could not save {name}", { name: workflow.name })),
+          title: m(msg`Could not save ${{ name: workflow.name }}`),
           description: formatEnvironmentQueryError(result.cause),
         });
         return null;
@@ -139,7 +139,7 @@ export function WorkflowEditorForm({
   const deleteWorkflow = async () => {
     if (!workflow) return;
     const confirmed = await requestConfirmDialog(
-      gt("Delete {name}?\nFeatures already running on it keep going.", { name: workflow.name }),
+      gt`Delete ${{ name: workflow.name }}?\nFeatures already running on it keep going.`,
       { variant: "destructive" },
     );
     if (confirmed !== true) return;
@@ -150,7 +150,7 @@ export function WorkflowEditorForm({
     } else {
       toastManager.add({
         type: "error",
-        title: m(msg("Could not delete {name}", { name: workflow.name })),
+        title: m(msg`Could not delete ${{ name: workflow.name }}`),
         description: formatEnvironmentQueryError(result.cause),
       });
     }
@@ -175,41 +175,39 @@ export function WorkflowEditorForm({
       )}
       <fieldset disabled={busy || !canEdit} className="min-w-0 space-y-6">
         <SettingsSection
-          title={gt("Workflow", {
-            $context: "section heading for a workflow's name and instructions",
-          })}
+          title={gt({
+            context: "section heading for a workflow's name and instructions",
+          })`Workflow`}
           hideTitle
         >
           <div className="space-y-5 px-3 py-4 sm:px-4">
-            <EditorField label={gt("Name")} htmlFor="crew-workflow-name">
+            <EditorField label={gt`Name`} htmlFor="crew-workflow-name">
               <Input
                 id="crew-workflow-name"
                 value={name}
                 maxLength={200}
-                placeholder={gt("Bug fix", { $context: "example name for a workflow" })}
+                placeholder={gt({ context: "example name for a workflow" })`Bug fix`}
                 onChange={(event) => setName(event.target.value)}
               />
             </EditorField>
-            <EditorField label={gt("Instructions")} htmlFor="crew-workflow-instructions">
+            <EditorField label={gt`Instructions`} htmlFor="crew-workflow-instructions">
               <InstructionsEditor
                 id="crew-workflow-instructions"
-                label={gt("Instructions")}
+                label={gt`Instructions`}
                 value={instructions}
                 maxLength={16_000}
                 size="lg"
                 disabled={busy || !canEdit}
-                placeholder={gt(
-                  "How the feature's lead runs the work and when to hand it to the crew",
-                )}
+                placeholder={gt`How the feature's lead runs the work and when to hand it to the crew`}
                 onChange={setInstructions}
               />
             </EditorField>
           </div>
         </SettingsSection>
-        <SettingsSection title={gt("Crew · {count}", { count: fields.crewRoleIds.length })}>
+        <SettingsSection title={gt`Crew · ${{ count: fields.crewRoleIds.length }}`}>
           <div className="px-3 py-4 sm:px-4">
             {crewOptions.length === 0 ? (
-              <p className="px-2.5 text-sm text-muted-foreground">{gt("No roles yet.")}</p>
+              <p className="px-2.5 text-sm text-muted-foreground">{gt`No roles yet.`}</p>
             ) : (
               <div className="grid gap-0.5 sm:grid-cols-2">
                 {crewOptions.map((role) => {
@@ -237,7 +235,7 @@ export function WorkflowEditorForm({
                         {role.enabled ? null : (
                           <span className="text-muted-foreground">
                             {" · "}
-                            {gt("Off", { $context: "a role that is switched off" })}
+                            {gt({ context: "a role that is switched off" })`Off`}
                           </span>
                         )}
                       </span>
@@ -269,7 +267,7 @@ export function WorkflowEditorForm({
               disabled={busy}
               onClick={() => void deleteWorkflow()}
             >
-              {gt("Delete workflow")}
+              {gt`Delete workflow`}
             </Button>
           ) : null}
         </div>
@@ -281,10 +279,10 @@ export function WorkflowEditorForm({
             disabled={busy || (workflow !== null && !edited)}
             onClick={onCancel}
           >
-            {workflow ? gt("Discard", { $context: "verb, discards unsaved edits" }) : gt("Cancel")}
+            {workflow ? gt({ context: "verb, discards unsaved edits" })`Discard` : gt`Cancel`}
           </Button>
           <Button type="submit" size="sm" disabled={!canSave}>
-            {workflow ? gt("Save workflow") : gt("Add workflow")}
+            {workflow ? gt`Save workflow` : gt`Add workflow`}
           </Button>
         </div>
       </div>

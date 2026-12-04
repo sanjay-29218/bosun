@@ -78,7 +78,7 @@ export function BotsPage(search: BotsSearch) {
   return (
     <CrewSettingsFrame
       back={null}
-      title={gt("Bots")}
+      title={gt`Bots`}
       actions={
         <Button size="sm" disabled={!runsBots} onClick={openNew}>
           <PlusIcon />

@@ -6,8 +6,9 @@ description: Merge upstream T3 Code (pingdotgg/t3code main) into Bosun's staging
 # Sync upstream T3 Code into Bosun
 
 The goal of a sync is to take every upstream change while keeping every Bosun feature
-working: no behavior lost on either side, no refactors, no fixes beyond what the merge
-needs. Sync often (daily); small merges have small conflicts. Remotes, branding scope and
+working, with no refactors and no fixes beyond what the merge needs. Where both sides built
+the same thing, upstream's version wins: upstream maintains it, and every Bosun variant
+makes the next sync bigger. Sync often (daily); small merges have small conflicts. Remotes, branding scope and
 the "keep Bosun edits localized" rule live in [BOSUN.md](../../../BOSUN.md).
 
 The sync targets Bosun's `staging`, not `main`. `main` is updated only by promoting
@@ -114,6 +115,11 @@ git checkout --conflict=zdiff3 -- <file>  # re-show hunks with the base version
 
 - **Both added something** (a switch case, an interface method, a mock entry, a menu
   action, a settings entry): keep both. This is most conflicts.
+- **Both built the same thing** (two layouts for one UI, two helpers or settings for one
+  job, a feature upstream now ships too): take upstream's side, don't ask. Re-add the Bosun
+  behavior upstream lacks on upstream's shape (for example, as an item in upstream's
+  sidebar row layout rather than a parallel layout) when that's mechanical; otherwise drop
+  Bosun's variant. Report each one with what Bosun lost.
 - **Branding:** keep Bosun's product name, app ids and descriptions; rebrand new upstream
   user-facing "T3 Code" strings to "Bosun" and update their test assertions. Leave internal
   identifiers alone: `@t3tools/*` packages, `T3CODE_*` env vars, the `t3` bin.
@@ -152,7 +158,7 @@ Run `git merge --abort`, push nothing, and report the files with a sentence each
 - both sides edited the same migration, or upstream changed the migration runner.
   Bosun's migrations have their own ledger (`BosunMigrations.ts`); keep them out of
   upstream's list;
-- a resolution would drop either side's behavior;
+- a resolution would drop Bosun-only behavior that upstream has no version of;
 - a test fails and you can't explain it as merge mechanics.
 
 ## Verify
@@ -186,6 +192,7 @@ Run checks on what you touched, not the repo:
 
 ## Report
 
+- Each overlap where upstream won, and what Bosun behavior was re-added or dropped.
 - The number of upstream commits merged, and a few notable ones from their titles.
 - Each conflicted file: what each side did and how you combined them.
 - Anything ported by hand, upstream tests that didn't carry over, and tests you adapted.

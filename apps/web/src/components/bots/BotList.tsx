@@ -51,7 +51,7 @@ export function BotList({
   const connected = useConnectedEnvironmentIds();
   const title =
     useEnvironmentIdentities().find((identity) => identity.environmentId === environmentId)
-      ?.label ?? gt("Environment");
+      ?.label ?? gt`Environment`;
 
   if (environmentId === null) {
     return (

@@ -43,12 +43,13 @@ import {
   MIN_SCHEDULED_TASK_INTERVAL_MS,
   ProviderInstanceId,
   resolveEnvironmentMachineKind,
+  trimAsciiWhitespace,
 } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 import { formatRelativeTime } from "../../timestampFormat";
@@ -148,13 +149,13 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const WEEKDAY_SHORT = [
-  msg("Su", { $context: "two-letter Sunday" }),
-  msg("Mo", { $context: "two-letter Monday" }),
-  msg("Tu", { $context: "two-letter Tuesday" }),
-  msg("We", { $context: "two-letter Wednesday" }),
-  msg("Th", { $context: "two-letter Thursday" }),
-  msg("Fr", { $context: "two-letter Friday" }),
-  msg("Sa", { $context: "two-letter Saturday" }),
+  msg({ context: "two-letter Sunday" })`Su`,
+  msg({ context: "two-letter Monday" })`Mo`,
+  msg({ context: "two-letter Tuesday" })`Tu`,
+  msg({ context: "two-letter Wednesday" })`We`,
+  msg({ context: "two-letter Thursday" })`Th`,
+  msg({ context: "two-letter Friday" })`Fr`,
+  msg({ context: "two-letter Saturday" })`Sa`,
 ] as const;
 
 // Thread ids are trimmed, so the leading space keeps this from matching one.
@@ -246,7 +247,7 @@ function WebhookFiltersField({
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 grid-cols-1">
               <Input
-                aria-label={gt("Filter {number} path", { number: index + 1 })}
+                aria-label={gt`Filter ${{ number: index + 1 }} path`}
                 placeholder="body.action"
                 value={filter.path}
                 onChange={(event) => update(index, { path: event.target.value })}
@@ -255,7 +256,7 @@ function WebhookFiltersField({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={gt("Remove filter {number}", { number: index + 1 })}
+              aria-label={gt`Remove filter ${{ number: index + 1 }}`}
               onClick={() => onChange(removeWebhookFilterDraft(filters, filter.id))}
             >
               <Trash2Icon />
@@ -270,10 +271,7 @@ function WebhookFiltersField({
               }}
             >
               <div className="grid w-44 shrink-0 grid-cols-1">
-                <SelectTrigger
-                  size="sm"
-                  aria-label={gt("Filter {number} test", { number: index + 1 })}
-                >
+                <SelectTrigger size="sm" aria-label={gt`Filter ${{ number: index + 1 }} test`}>
                   <SelectValue>
                     {messages(WEBHOOK_FILTER_OPS.find((option) => option.op === filter.op)?.label)}
                   </SelectValue>
@@ -290,7 +288,7 @@ function WebhookFiltersField({
             {filter.op === "exists" ? null : (
               <div className="grid min-w-0 flex-1 grid-cols-1">
                 <Input
-                  aria-label={gt("Filter {number} value", { number: index + 1 })}
+                  aria-label={gt`Filter ${{ number: index + 1 }} value`}
                   // oxlint-disable-next-line t3code/no-untranslated-copy -- webhook action values, matched literally
                   placeholder={filter.op === "in" ? "opened, reopened" : "opened"}
                   value={filter.value}
@@ -383,10 +381,10 @@ function relativeLabel(value: string | null, nowMs: number, resolve: MessageReso
   }
   const minutes = Math.ceil(diffMs / 60_000);
   if (minutes < 2) return resolve(msg("in under a minute"));
-  if (minutes < 60) return resolve(msg("in {minutes}m", { minutes }));
+  if (minutes < 60) return resolve(msg`in ${{ minutes }}m`);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return resolve(msg("in {hours}h", { hours }));
-  return resolve(msg("in {days}d", { days: Math.round(hours / 24) }));
+  if (hours < 24) return resolve(msg`in ${{ hours }}h`);
+  return resolve(msg`in ${{ days: Math.round(hours / 24) }}d`);
 }
 
 // Use the label's minute tick because the compiler caches render-time Date.now() on the timestamp.
@@ -440,7 +438,7 @@ export function ScheduledTaskActions({
   const act = async (action: "run" | "toggle" | "delete") => {
     if (busy || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
     if (action === "delete") {
-      const message = `${gt('Delete "{title}"?', { title: task.title })}\n${gt("This cannot be undone.")}`;
+      const message = `${gt`Delete "${{ title: task.title }}"?`}\n${gt`This cannot be undone.`}`;
       const confirmed =
         (await requestConfirmDialog(message, { variant: "destructive" })) ??
         window.confirm(message);
@@ -460,7 +458,7 @@ export function ScheduledTaskActions({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not update scheduled task"),
+          title: gt`Could not update scheduled task`,
           // The server's own sentence, such as a manager that's off, rather than the error's tag.
           description: failure instanceof Error ? failure.message : String(failure),
         }),
@@ -478,7 +476,7 @@ export function ScheduledTaskActions({
         onClick={() => void act("toggle")}
       >
         {task.enabled ? <PauseIcon /> : <PlayIcon />}
-        {task.enabled ? gt("Pause") : gt("Resume")}
+        {task.enabled ? gt`Pause` : gt`Resume`}
       </Button>
       {isWebhook ? (
         <Button size="xs" variant="outline" onClick={() => setDeliveriesOpen(true)}>
@@ -503,7 +501,7 @@ export function ScheduledTaskActions({
               size="icon-xs"
               variant="ghost"
               disabled={busy || !canOperate}
-              aria-label={gt("Actions for {title}", { title: task.title })}
+              aria-label={gt`Actions for ${{ title: task.title }}`}
             />
           }
         >
@@ -512,7 +510,7 @@ export function ScheduledTaskActions({
         <MenuPopup align="end">
           <MenuItem variant="destructive" onClick={() => void act("delete")}>
             <Trash2Icon />
-            <T>Delete</T>
+            <T context="verb, delete the scheduled task">Delete</T>
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -616,32 +614,28 @@ function WebhookDeliveriesDialog({
                 </p>
               ) : null}
               <DeliveryBlock
-                title={
-                  selected.pendingWindow ? gt("Scheduled run") : gt("Prompt sent to the agent")
-                }
+                title={selected.pendingWindow ? gt`Scheduled run` : gt`Prompt sent to the agent`}
               >
                 {selected.renderedPrompt ??
                   (selected.pendingWindow
-                    ? gt("Run scheduled when the window closes; no run started yet.")
-                    : gt("No run was started for this request."))}
+                    ? gt`Run scheduled when the window closes; no run started yet.`
+                    : gt`No run was started for this request.`)}
               </DeliveryBlock>
               {selected.missingFields.length > 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  {gt("Empty placeholders: {fields}", {
-                    fields: selected.missingFields.join(", "),
-                  })}
+                  {gt`Empty placeholders: ${{ fields: selected.missingFields.join(", ") }}`}
                 </p>
               ) : null}
-              <DeliveryBlock title={gt("Headers")}>
+              <DeliveryBlock title={gt`Headers`}>
                 {Object.entries(selected.headers)
                   .map(([name, value]) => `${name}: ${value}`)
                   .join("\n")}
               </DeliveryBlock>
               {selected.query ? (
-                <DeliveryBlock title={gt("Query")}>{selected.query}</DeliveryBlock>
+                <DeliveryBlock title={gt`Query`}>{selected.query}</DeliveryBlock>
               ) : null}
-              <DeliveryBlock title={selected.bodyTruncated ? gt("Body (truncated)") : gt("Body")}>
-                {selected.body || gt("(empty)")}
+              <DeliveryBlock title={selected.bodyTruncated ? gt`Body (truncated)` : gt`Body`}>
+                {selected.body || gt`(empty)`}
               </DeliveryBlock>
             </div>
           ) : selectedId !== null ? null : deliveries === null ? (
@@ -677,10 +671,13 @@ function WebhookDeliveriesDialog({
                     ) : null}
                     {delivery.missingFields.length > 0 ? (
                       <span className="text-muted-foreground">
-                        {gt(
-                          "{count, plural, one {{count} empty placeholder} other {{count} empty placeholders}}",
+                        {gt`${plural(
                           { count: delivery.missingFields.length },
-                        )}
+                          {
+                            one: part`${{ count: delivery.missingFields.length }} empty placeholder`,
+                            other: part`${{ count: delivery.missingFields.length }} empty placeholders`,
+                          },
+                        )}`}
                       </span>
                     ) : null}
                   </button>
@@ -760,11 +757,11 @@ function WebhookEndpointField({
   const rotateUrl = async () => {
     const confirmed =
       (await requestConfirmDialog(
-        `${gt("Rotate this webhook URL?")}\n${gt("The current URL stops working.")}`,
+        `${gt`Rotate this webhook URL?`}\n${gt`The current URL stops working.`}`,
         {
           variant: "destructive",
         },
-      )) ?? window.confirm(gt("Rotate this webhook URL? The current URL stops working."));
+      )) ?? window.confirm(gt`Rotate this webhook URL? The current URL stops working.`);
     if (!confirmed) return;
     setRotating(true);
     const result = await rotate({ environmentId, input: { id: task.id } });
@@ -773,7 +770,7 @@ function WebhookEndpointField({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not rotate webhook URL"),
+          title: gt`Could not rotate webhook URL`,
           description: String(squashAtomCommandFailure(result)),
         }),
       );
@@ -784,7 +781,7 @@ function WebhookEndpointField({
       <div className="flex items-center gap-2">
         <Input
           readOnly
-          aria-label={gt("Webhook URL")}
+          aria-label={gt`Webhook URL`}
           value={url}
           onFocus={(event) => event.currentTarget.select()}
         />
@@ -796,7 +793,7 @@ function WebhookEndpointField({
           onClick={() => copyToClipboard(url, undefined)}
         >
           <CopyIcon />
-          {isCopied ? gt("Copied") : gt("Copy")}
+          {isCopied ? gt`Copied` : gt`Copy`}
         </Button>
         <Button
           size="sm"
@@ -805,7 +802,7 @@ function WebhookEndpointField({
           disabled={rotating || !canRotate}
           onClick={() => void rotateUrl()}
         >
-          <T>Rotate</T>
+          <T context="verb, replace the webhook URL">Rotate</T>
         </Button>
       </div>
       {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
@@ -821,8 +818,8 @@ function WebhookDeliveryMode({ environmentId }: { readonly environmentId: Enviro
   return (
     <p className="text-xs text-muted-foreground">
       {cloudLink.data.holdWebhooksWhileOffline
-        ? gt("Held for up to 24 hours while this environment is offline. ")
-        : gt("Forwarded live. Requests fail while this environment is offline. ")}
+        ? gt`Held for up to 24 hours while this environment is offline. `
+        : gt`Forwarded live. Requests fail while this environment is offline. `}
       <Link to="/settings/access" className="underline underline-offset-2">
         <T>Change in Sharing & access</T>
       </Link>
@@ -876,10 +873,10 @@ function ScheduledTaskDestination({
   const thread = useScheduledTaskThread(environmentId, threadId);
   const currentLabel =
     ref !== null
-      ? thread?.title.trim() || gt("Thread {id}", { id: ref.threadId })
+      ? thread?.title.trim() || gt`Thread ${{ id: ref.threadId }}`
       : threadMode === "new_thread"
-        ? gt("New thread each run")
-        : gt("Started by the first run");
+        ? gt`New thread each run`
+        : gt`Started by the first run`;
   const shells = useVisibleThreadShells(open);
   // Mounts older settled threads matching the query, which shells may leave out.
   useThreadSearch(open && projectId ? [environmentId] : [], query, {
@@ -904,20 +901,16 @@ function ScheduledTaskDestination({
   };
   const detail =
     threadMode === "new_thread"
-      ? gt("Each run starts a new thread with the workspace and model below.")
+      ? gt`Each run starts a new thread with the workspace and model below.`
       : ref === null
         ? threadMode === "continue"
-          ? gt(
-              "The first run starts a thread with the workspace and model below. Later runs continue that conversation.",
-            )
-          : gt(
-              "The first run starts a thread with the workspace and model below. Later runs post there, each in a fresh session without earlier runs' context.",
-            )
+          ? gt`The first run starts a thread with the workspace and model below. Later runs continue that conversation.`
+          : gt`The first run starts a thread with the workspace and model below. Later runs post there, each in a fresh session without earlier runs' context.`
         : threadMode === "continue"
-          ? gt("Each run continues this conversation, in its workspace and with its current model.")
-          : gt("Each run starts a fresh session in this thread, without earlier runs' context.");
+          ? gt`Each run continues this conversation, in its workspace and with its current model.`
+          : gt`Each run starts a fresh session in this thread, without earlier runs' context.`;
   return (
-    <Field label={gt("Destination")} htmlFor="scheduled-task-destination">
+    <Field label={gt`Destination`} htmlFor="scheduled-task-destination">
       {onThreadModeChange ? (
         <Select
           value={threadMode}
@@ -961,7 +954,7 @@ function ScheduledTaskDestination({
                 ? "scheduled-task-destination-thread"
                 : "scheduled-task-destination"
             }
-            aria-label={onThreadModeChange ? gt("Destination thread") : undefined}
+            aria-label={onThreadModeChange ? gt`Destination thread` : undefined}
             disabled={disabled}
             render={<Button variant="outline" size="sm" />}
             className="w-full justify-between"
@@ -972,8 +965,8 @@ function ScheduledTaskDestination({
           </ComboboxTrigger>
           <ComboboxPopup align="start" side="bottom" className="w-80">
             <ComboboxSearchInput
-              aria-label={gt("Search threads")}
-              placeholder={gt("Search all threads...")}
+              aria-label={gt`Search threads`}
+              placeholder={gt`Search all threads...`}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -985,10 +978,10 @@ function ScheduledTaskDestination({
                 <ComboboxItem key={value} index={index} value={value}>
                   <span className="block truncate">
                     {value === NEW_THREAD_DESTINATION
-                      ? gt("New thread each run")
+                      ? gt`New thread each run`
                       : value === threadId
                         ? currentLabel
-                        : threads.find((row) => row.id === value)?.title || gt("Untitled thread")}
+                        : threads.find((row) => row.id === value)?.title || gt`Untitled thread`}
                   </span>
                 </ComboboxItem>
               ))}
@@ -1101,7 +1094,8 @@ export function ScheduledTaskEditorForm({
     environment?.serverConfig?.environment.capabilities.scheduledTaskProjectManagers === true
       ? projects.filter((project) => project.isScratch !== true && project.isBotHome !== true)
       : [];
-  const automaticBaseRef = draft.workspaceMode === "worktree" && !draft.baseRef.trim();
+  const automaticBaseRef =
+    draft.workspaceMode === "worktree" && !trimAsciiWhitespace(draft.baseRef);
   const automaticBaseRefs = usePaginatedBranches({
     environmentId,
     cwd: automaticBaseRef ? (selectedProject?.workspaceRoot ?? null) : null,
@@ -1185,16 +1179,14 @@ export function ScheduledTaskEditorForm({
       selection === null
     ) {
       reportFailure(
-        gt("Scheduled task is incomplete"),
-        runsAsStanding
-          ? gt("Add a title and prompt.")
-          : gt("Add a title, prompt, project, and model."),
+        gt`Scheduled task is incomplete`,
+        runsAsStanding ? gt`Add a title and prompt.` : gt`Add a title, prompt, project, and model.`,
       );
       return;
     }
     const parsedFilters = parseWebhookFilterDrafts(draft.filters, m);
     if (draft.scheduleMode === "webhook" && "error" in parsedFilters) {
-      reportFailure(gt("Invalid filter"), parsedFilters.error);
+      reportFailure(gt`Invalid filter`, parsedFilters.error);
       return;
     }
     const schedule = scheduleFromDraft(draft);
@@ -1209,22 +1201,20 @@ export function ScheduledTaskEditorForm({
         (!schedule.signature.secret &&
           !(liveTask?.schedule.type === "webhook" && liveTask.webhook?.hasSecret)))
     ) {
-      reportFailure(gt("Signing secret is required"), gt("Enter the signature header and secret."));
+      reportFailure(gt`Signing secret is required`, gt`Enter the signature header and secret.`);
       return;
     }
     if (
       schedule.type === "interval" &&
       (!Number.isSafeInteger(schedule.everyMs) || schedule.everyMs < MIN_SCHEDULED_TASK_INTERVAL_MS)
     ) {
-      reportFailure(gt("Invalid interval"), gt("Enter an interval of at least one minute."));
+      reportFailure(gt`Invalid interval`, gt`Enter an interval of at least one minute.`);
       return;
     }
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
-        gt("Once is not available here"),
-        gt(
-          "This environment runs an older Bosun. Update it to schedule a one-time task, or pick another schedule.",
-        ),
+        gt`Once is not available here`,
+        gt`This environment runs an older Bosun. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }
@@ -1233,10 +1223,7 @@ export function ScheduledTaskEditorForm({
       draft.workspaceMode === "existing_worktree" &&
       !draft.existingWorktreePath.trim()
     ) {
-      reportFailure(
-        gt("Checkout path is required"),
-        gt("Enter the path of the checkout to run in."),
-      );
+      reportFailure(gt`Checkout path is required`, gt`Enter the path of the checkout to run in.`);
       return;
     }
     const modelSelection = keepSavedOptions(draft.baseModelSelection, selection);
@@ -1277,7 +1264,7 @@ export function ScheduledTaskEditorForm({
     if (result._tag === "Failure") {
       submissionPending.current = false;
       if (!isAtomCommandInterrupted(result)) {
-        reportFailure(gt("Could not save scheduled task"), squashAtomCommandFailure(result));
+        reportFailure(gt`Could not save scheduled task`, squashAtomCommandFailure(result));
       }
       return;
     }
@@ -1295,7 +1282,7 @@ export function ScheduledTaskEditorForm({
             <T>Reconnect this environment before saving.</T>
           </p>
         ) : null}
-        <Field label={gt("Runs on")} htmlFor="scheduled-task-environment">
+        <Field label={gt`Runs on`} htmlFor="scheduled-task-environment">
           <Select
             value={environmentId}
             disabled={task !== null || saving}
@@ -1323,7 +1310,7 @@ export function ScheduledTaskEditorForm({
                     kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
                     className="size-4"
                   />
-                  {environment?.label ?? gt("Unavailable environment")}
+                  {environment?.label ?? gt`Unavailable environment`}
                 </span>
               </SelectValue>
             </SelectTrigger>
@@ -1357,7 +1344,7 @@ export function ScheduledTaskEditorForm({
           </Select>
         </Field>
         {bots.length > 0 || managedProjects.length > 0 || runsAsStanding ? (
-          <Field label={gt("Runs as")} htmlFor="scheduled-task-runs-as">
+          <Field label={gt`Runs as`} htmlFor="scheduled-task-runs-as">
             <Select
               value={
                 runsAsBot
@@ -1394,13 +1381,13 @@ export function ScheduledTaskEditorForm({
                           title={selectedProject.title}
                         />
                       ) : (
-                        gt("Unavailable project manager")
+                        gt`Unavailable project manager`
                       )
                     ) : runsAsBot && runsAs === null ? (
                       botsQuery.data ? (
-                        gt("Unavailable bot")
+                        gt`Unavailable bot`
                       ) : (
-                        gt("Loading…")
+                        gt`Loading…`
                       )
                     ) : (
                       <RunsAsOption bot={runsAs} />
@@ -1426,7 +1413,7 @@ export function ScheduledTaskEditorForm({
                       <SelectItem
                         key={project.id}
                         value={`${MANAGER_RUN_PREFIX}${project.id}`}
-                        label={gt("{title} manager", { title: project.title })}
+                        label={gt`${{ title: project.title }} manager`}
                       >
                         <ManagerRunsAsOption
                           environmentId={environmentId}
@@ -1442,18 +1429,14 @@ export function ScheduledTaskEditorForm({
             {runsAsBot ? (
               <p className="text-xs text-muted-foreground">
                 {runsAs
-                  ? gt("Runs in {name}'s headquarters with its model, tools and instructions.", {
-                      name: runsAs.name,
-                    })
-                  : gt("Runs in the bot's headquarters with its model, tools and instructions.")}
+                  ? gt`Runs in ${{ name: runsAs.name }}'s headquarters with its model, tools and instructions.`
+                  : gt`Runs in the bot's headquarters with its model, tools and instructions.`}
               </p>
             ) : runsAsManager ? (
               <p className="text-xs text-muted-foreground">
                 {selectedProject
-                  ? gt("Runs in {title}'s manager thread with its own settings.", {
-                      title: selectedProject.title,
-                    })
-                  : gt("Runs in the project's manager thread with its own settings.")}
+                  ? gt`Runs in ${{ title: selectedProject.title }}'s manager thread with its own settings.`
+                  : gt`Runs in the project's manager thread with its own settings.`}
               </p>
             ) : null}
           </Field>
@@ -1468,10 +1451,10 @@ export function ScheduledTaskEditorForm({
             <T>This scheduled task no longer exists.</T>
           </p>
         ) : null}
-        <Field label={gt("Name")} htmlFor="scheduled-task-title">
+        <Field label={gt`Name`} htmlFor="scheduled-task-title">
           <Input
             id="scheduled-task-title"
-            placeholder={gt("e.g. Check for Sentry issues")}
+            placeholder={gt`e.g. Check for Sentry issues`}
             value={draft.title}
             onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
           />
@@ -1505,7 +1488,7 @@ export function ScheduledTaskEditorForm({
 
         {runsAsStanding ? null : (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={gt("Project")} htmlFor="scheduled-task-project">
+            <Field label={gt`Project`} htmlFor="scheduled-task-project">
               <Select
                 value={selectedProjectId}
                 onValueChange={(projectId) =>
@@ -1513,7 +1496,7 @@ export function ScheduledTaskEditorForm({
                 }
               >
                 <SelectTrigger size="sm" id="scheduled-task-project">
-                  <SelectValue placeholder={gt("Select a project")}>
+                  <SelectValue placeholder={gt`Select a project`}>
                     {selectedProject?.title}
                   </SelectValue>
                 </SelectTrigger>
@@ -1537,7 +1520,7 @@ export function ScheduledTaskEditorForm({
               </Select>
             </Field>
 
-            <Field label={gt("Workspace")} htmlFor="scheduled-task-workspace">
+            <Field label={gt`Workspace`} htmlFor="scheduled-task-workspace">
               <Select
                 value={draft.workspaceMode}
                 onValueChange={(value) =>
@@ -1564,7 +1547,7 @@ export function ScheduledTaskEditorForm({
         )}
 
         {!runsAsStanding && draft.workspaceMode === "worktree" ? (
-          <Field label={gt("Base branch")} htmlFor="scheduled-task-base-ref">
+          <Field label={gt`Base branch`} htmlFor="scheduled-task-base-ref">
             <WorktreeBaseBranchPicker
               key={`${environmentId}:${selectedProjectId}`}
               id="scheduled-task-base-ref"
@@ -1581,7 +1564,7 @@ export function ScheduledTaskEditorForm({
           </Field>
         ) : null}
         {!runsAsStanding && draft.workspaceMode === "existing_worktree" ? (
-          <Field label={gt("Checkout path")} htmlFor="scheduled-task-checkout">
+          <Field label={gt`Checkout path`} htmlFor="scheduled-task-checkout">
             <Input
               id="scheduled-task-checkout"
               value={draft.existingWorktreePath}
@@ -1599,20 +1582,20 @@ export function ScheduledTaskEditorForm({
           </Field>
         ) : null}
 
-        <Field label={gt("Prompt")} htmlFor="scheduled-task-prompt">
+        <Field label={gt`Prompt`} htmlFor="scheduled-task-prompt">
           <InstructionsEditor
             id="scheduled-task-prompt"
-            label={gt("Prompt")}
+            label={gt`Prompt`}
             size="sm"
             disabled={saving}
-            placeholder={gt("What should the agent do each time this runs?")}
+            placeholder={gt`What should the agent do each time this runs?`}
             value={draft.prompt}
             onChange={(prompt) => setDraft((current) => ({ ...current, prompt }))}
           />
         </Field>
 
         {runsAsStanding ? null : (
-          <Field label={gt("Model")}>
+          <Field label={gt`Model`}>
             <div>
               <SettingsModelPicker
                 environmentId={environmentId}
@@ -1623,7 +1606,7 @@ export function ScheduledTaskEditorForm({
                 lockedProvider={null}
                 instanceEntries={instanceEntries}
                 modelOptionsByInstance={modelOptionsByInstance}
-                triggerAriaLabel={gt("Model")}
+                triggerAriaLabel={gt`Model`}
                 onInstanceModelChange={(instanceId, model) =>
                   setDraft((current) => ({ ...current, modelKey: `${instanceId}:${model}` }))
                 }
@@ -1670,7 +1653,7 @@ export function ScheduledTaskEditorForm({
               <T>Schedule</T>
             </Label>
             <ToggleGroup
-              aria-label={gt("Schedule type")}
+              aria-label={gt`Schedule type`}
               value={[draft.scheduleMode]}
               onValueChange={(values) => {
                 const mode = values[0] as ScheduleMode | undefined;
@@ -1726,10 +1709,7 @@ export function ScheduledTaskEditorForm({
           {webhookDenial !== undefined ? (
             <ManagedNotice>
               {draft.scheduleMode === "webhook"
-                ? gt(
-                    "{webhookDenial} Switch this task to a time or an interval, or turn it off, to save it.",
-                    { webhookDenial },
-                  )
+                ? gt`${{ webhookDenial }} Switch this task to a time or an interval, or turn it off, to save it.`
                 : webhookDenial}
             </ManagedNotice>
           ) : null}
@@ -1740,27 +1720,18 @@ export function ScheduledTaskEditorForm({
             <div className="space-y-4">
               <WebhookEndpointField environmentId={environmentId} task={liveTask} />
               <p className="text-xs text-muted-foreground">
-                {gt(
-                  "Each request runs the prompt. Use {bodyPath}, {headerName}, {queryName}, {body} or {request} in the prompt; only what it names reaches the agent.",
-                  {
-                    bodyPath: "{{body.path}}",
-                    headerName: "{{headers.name}}",
-                    queryName: "{{query.name}}",
-                    body: "{{body}}",
-                    request: "{{request}}",
-                  },
-                )}
+                {gt`Each request runs the prompt. Use ${{ bodyPath: "{{body.path}}" }}, ${{ headerName: "{{headers.name}}" }}, ${{ queryName: "{{query.name}}" }}, ${{ body: "{{body}}" }} or ${{ request: "{{request}}" }} in the prompt; only what it names reaches the agent.`}
               </p>
               <DisclosureSection
-                title={gt("Filters")}
+                title={gt`Filters`}
                 summary={
                   [
                     draft.filters.length > 0
                       ? draft.filters.length === 1
-                        ? gt("1 filter")
-                        : gt("{count} filters", { count: draft.filters.length })
+                        ? gt`1 filter`
+                        : gt`${{ count: draft.filters.length }} filters`
                       : null,
-                    draft.maxDeliveryAgeMinutes.trim() ? gt("skips old requests") : null,
+                    draft.maxDeliveryAgeMinutes.trim() ? gt`skips old requests` : null,
                   ]
                     .filter(Boolean)
                     .join(" · ") || null
@@ -1768,8 +1739,8 @@ export function ScheduledTaskEditorForm({
                 defaultOpen={draft.filters.length > 0 || draft.maxDeliveryAgeMinutes.trim() !== ""}
               >
                 <Field
-                  label={gt("Skip requests older than")}
-                  hint={gt("minutes, optional")}
+                  label={gt`Skip requests older than`}
+                  hint={gt`minutes, optional`}
                   htmlFor="scheduled-task-max-age"
                 >
                   <Input
@@ -1778,7 +1749,7 @@ export function ScheduledTaskEditorForm({
                     nativeInput
                     min={1}
                     max={MAX_WEBHOOK_DELIVERY_AGE_MINUTES}
-                    placeholder={gt("Run every request")}
+                    placeholder={gt`Run every request`}
                     value={draft.maxDeliveryAgeMinutes}
                     onChange={(event) =>
                       setDraft((current) => ({
@@ -1794,17 +1765,17 @@ export function ScheduledTaskEditorForm({
                 />
               </DisclosureSection>
               <DisclosureSection
-                title={gt("Deduplication")}
+                title={gt`Deduplication`}
                 summary={
                   draft.replayKey.trim() || draft.coalesceKey.trim()
-                    ? gt("On", { $context: "webhook option is enabled" })
+                    ? gt({ context: "webhook option is enabled" })`On`
                     : null
                 }
                 defaultOpen={draft.replayKey.trim() !== "" || draft.coalesceKey.trim() !== ""}
               >
                 <Field
-                  label={gt("Duplicate request key")}
-                  hint={gt("template, optional")}
+                  label={gt`Duplicate request key`}
+                  hint={gt`template, optional`}
                   htmlFor="scheduled-task-replay-key"
                 >
                   <Input
@@ -1820,8 +1791,8 @@ export function ScheduledTaskEditorForm({
                   <T>Requests with the same key run only once within 7 days.</T>
                 </p>
                 <Field
-                  label={gt("Coalesce key")}
-                  hint={gt("template, optional")}
+                  label={gt`Coalesce key`}
+                  hint={gt`template, optional`}
                   htmlFor="scheduled-task-coalesce-key"
                 >
                   <Input
@@ -1834,8 +1805,8 @@ export function ScheduledTaskEditorForm({
                   />
                 </Field>
                 <Field
-                  label={gt("Coalesce window")}
-                  hint={gt("seconds, 10–3600")}
+                  label={gt`Coalesce window`}
+                  hint={gt`seconds, 10–3600`}
                   htmlFor="scheduled-task-coalesce-window"
                 >
                   <Input
@@ -1862,11 +1833,9 @@ export function ScheduledTaskEditorForm({
                 </p>
               </DisclosureSection>
               <DisclosureSection
-                title={gt("Signature")}
+                title={gt`Signature`}
                 summary={
-                  draft.signatureEnabled
-                    ? gt("On", { $context: "webhook option is enabled" })
-                    : null
+                  draft.signatureEnabled ? gt({ context: "webhook option is enabled" })`On` : null
                 }
                 defaultOpen={draft.signatureEnabled}
               >
@@ -1889,7 +1858,7 @@ export function ScheduledTaskEditorForm({
                 </div>
                 {draft.signatureEnabled ? (
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label={gt("Header")} htmlFor="scheduled-task-signature-header">
+                    <Field label={gt`Header`} htmlFor="scheduled-task-signature-header">
                       <Input
                         id="scheduled-task-signature-header"
                         value={draft.signatureHeader}
@@ -1901,11 +1870,11 @@ export function ScheduledTaskEditorForm({
                         }
                       />
                     </Field>
-                    <Field label={gt("Prefix")} htmlFor="scheduled-task-signature-prefix">
+                    <Field label={gt`Prefix`} htmlFor="scheduled-task-signature-prefix">
                       <Input
                         id="scheduled-task-signature-prefix"
                         value={draft.signaturePrefix}
-                        placeholder={gt("None")}
+                        placeholder={gt`None`}
                         onChange={(event) =>
                           setDraft((current) => ({
                             ...current,
@@ -1914,7 +1883,7 @@ export function ScheduledTaskEditorForm({
                         }
                       />
                     </Field>
-                    <Field label={gt("Encoding")} htmlFor="scheduled-task-signature-encoding">
+                    <Field label={gt`Encoding`} htmlFor="scheduled-task-signature-encoding">
                       <Select
                         value={draft.signatureEncoding}
                         onValueChange={(value) =>
@@ -1933,7 +1902,7 @@ export function ScheduledTaskEditorForm({
                         </SelectPopup>
                       </Select>
                     </Field>
-                    <Field label={gt("Secret")} htmlFor="scheduled-task-signature-secret">
+                    <Field label={gt`Secret`} htmlFor="scheduled-task-signature-secret">
                       <Input
                         id="scheduled-task-signature-secret"
                         type="password"
@@ -1941,8 +1910,8 @@ export function ScheduledTaskEditorForm({
                         value={draft.signatureSecret}
                         placeholder={
                           liveTask?.schedule.type === "webhook" && liveTask.webhook?.hasSecret
-                            ? gt("Unchanged")
-                            : gt("Shared secret")
+                            ? gt`Unchanged`
+                            : gt`Shared secret`
                         }
                         onChange={(event) =>
                           setDraft((current) => ({
@@ -2006,7 +1975,7 @@ export function ScheduledTaskEditorForm({
                 multiple
                 variant="outline"
                 size="sm"
-                aria-label={gt("Days to run")}
+                aria-label={gt`Days to run`}
                 value={[...draft.weekdays].map(String)}
                 onValueChange={(values) => {
                   if (values.length === 0) return;
@@ -2041,9 +2010,13 @@ export function ScheduledTaskEditorForm({
                 }
               />
               <span className="text-xs text-muted-foreground">
-                {gt("{count, plural, one {minute} other {minutes}}", {
-                  count: Number(draft.intervalMinutes),
-                })}
+                {gt`${plural(
+                  { count: Number(draft.intervalMinutes) },
+                  {
+                    one: "minute",
+                    other: "minutes",
+                  },
+                )}`}
               </span>
             </div>
           )}
@@ -2071,7 +2044,7 @@ export function ScheduledTaskEditorForm({
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" disabled={saving} onClick={onCancel}>
-          {draft.editingId ? gt("Discard changes") : gt("Cancel")}
+          {draft.editingId ? gt`Discard changes` : gt`Cancel`}
         </Button>
         <Button
           size="sm"
@@ -2086,7 +2059,7 @@ export function ScheduledTaskEditorForm({
           }
           onClick={() => void submit()}
         >
-          {draft.editingId ? gt("Save task") : gt("Create task")}
+          {draft.editingId ? gt`Save task` : gt`Create task`}
         </Button>
       </div>
     </div>

@@ -9,7 +9,7 @@ import {
 } from "@t3tools/client-runtime/state/library";
 import { useAtomValue } from "@effect/atom-react";
 import { libraryImportState, type WorkflowConfig } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { memo, useState } from "react";
@@ -43,12 +43,12 @@ export function LibraryList({
     onNew === null ? null : (
       <Button size="xs" variant="ghost-muted" onClick={() => onNew(kind)}>
         <PlusIcon />
-        {kind === "workflow" ? gt("New workflow") : gt("New role")}
+        {kind === "workflow" ? gt`New workflow` : gt`New role`}
       </Button>
     );
   return (
     <>
-      <SettingsSection id="workflows" title={gt("Workflows")} headerAction={newAction("workflow")}>
+      <SettingsSection id="workflows" title={gt`Workflows`} headerAction={newAction("workflow")}>
         {workflows.length > 0 ? (
           <ul className="divide-y divide-border/50">
             {workflows.map((entry) => (
@@ -64,7 +64,7 @@ export function LibraryList({
           </p>
         )}
       </SettingsSection>
-      <SettingsSection id="roles" title={gt("Roles")} headerAction={newAction("role")}>
+      <SettingsSection id="roles" title={gt`Roles`} headerAction={newAction("role")}>
         {roles.length > 0 ? (
           <ul className="divide-y divide-border/50">
             {roles.map((entry) => (
@@ -87,9 +87,13 @@ export function LibraryList({
 
 const crewLabel = (workflow: WorkflowConfig, resolve: MessageResolver) =>
   resolve(
-    msg("{count, plural, one {{count} crew role} other {{count} crew roles}}", {
-      count: workflow.crewRoleIds.length,
-    }),
+    msg`${plural(
+      { count: workflow.crewRoleIds.length },
+      {
+        one: part`${{ count: workflow.crewRoleIds.length }} crew role`,
+        other: part`${{ count: workflow.crewRoleIds.length }} crew roles`,
+      },
+    )}`,
   );
 
 const ROW_CLASS =
@@ -164,7 +168,7 @@ const RoleRow = memo(function RoleRow({
       {/* Above the row's link, so a toggle doesn't open the role. */}
       <span className="relative flex">
         <Switch
-          aria-label={gt("New features use {name}", { name: role.name })}
+          aria-label={gt`New features use ${{ name: role.name }}`}
           checked={role.enabled}
           disabled={!canEdit || saving}
           onCheckedChange={(enabled) => {

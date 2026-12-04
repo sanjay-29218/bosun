@@ -28,7 +28,7 @@ export function SettingsWorkflowsRouteScreen() {
     (target) => target.serverConfig.environment.capabilities.crew === true,
   );
   return (
-    <SettingsScreen title={gt("Workflows and roles")} menus={[environmentMenu]}>
+    <SettingsScreen title={gt`Workflows and roles`} menus={[environmentMenu]}>
       <ScreenScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"

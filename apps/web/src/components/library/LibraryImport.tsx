@@ -81,10 +81,10 @@ export function LibraryImportBanner({
     setBusy(false);
     toastManager.add(
       result._tag === "Success"
-        ? { type: "success", title: gt("Took the update from {machine}", { machine }) }
+        ? { type: "success", title: gt`Took the update from ${{ machine }}` }
         : {
             type: "error",
-            title: gt("Could not take the update"),
+            title: gt`Could not take the update`,
             description: formatEnvironmentQueryError(result.cause),
           },
     );
@@ -92,10 +92,7 @@ export function LibraryImportBanner({
   const leave = async (mode: "skip" | "detach") => {
     if (mode === "detach") {
       const confirmed = await requestConfirmDialog(
-        gt("Keep {name} as your own?\nIt stops showing updates from {machine}.", {
-          name: item.name,
-          machine,
-        }),
+        gt`Keep ${{ name: item.name }} as your own?\nIt stops showing updates from ${{ machine }}.`,
       );
       if (confirmed !== true) return;
     }
@@ -105,8 +102,7 @@ export function LibraryImportBanner({
     if (result._tag !== "Success") {
       toastManager.add({
         type: "error",
-        title:
-          mode === "skip" ? gt("Could not skip the update") : gt("Could not keep it as your own"),
+        title: mode === "skip" ? gt`Could not skip the update` : gt`Could not keep it as your own`,
         description: formatEnvironmentQueryError(result.cause),
       });
     }
@@ -153,10 +149,7 @@ export function LibraryImportBanner({
             </Button>
           ) : null}
           {banner.actions.includes("link") ? (
-            <LinkEnvironmentAction
-              environmentId={environmentId}
-              label={gt("Link {machine}", { machine })}
-            />
+            <LinkEnvironmentAction environmentId={environmentId} label={gt`Link ${{ machine }}`} />
           ) : null}
           {banner.actions.includes("detach") ? (
             <Button size="xs" variant="ghost" disabled={busy} onClick={() => void leave("detach")}>
@@ -180,7 +173,7 @@ export function LibraryImportedOn({
   const nowMinute = useNowMinute();
   if (item.importers.length === 0) return null;
   return (
-    <SettingsSection title={gt("Imported on")}>
+    <SettingsSection title={gt`Imported on`}>
       <ul className="divide-y divide-border">
         {item.importers.map((importer) => (
           <li key={importer.environmentId} className="flex min-w-0 flex-col px-3 py-2.5 sm:px-4">
@@ -258,10 +251,7 @@ function AlsoUpdateOnForm({
           <T>Also update on</T>
         </DialogTitle>
         <DialogDescription>
-          {gt(
-            "{machines} imported {name}. Ticked machines take this change within a minute; the rest see Update available.",
-            { machines, name },
-          )}
+          {gt`${{ machines }} imported ${{ name }}. Ticked machines take this change within a minute; the rest see Update available.`}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -320,7 +310,7 @@ function AlsoUpdateOnForm({
             )
           }
         >
-          {ticked.size === 0 ? gt("Save") : gt("Save and update {count}", { count: ticked.size })}
+          {ticked.size === 0 ? gt`Save` : gt`Save and update ${{ count: ticked.size }}`}
         </Button>
       </DialogFooter>
     </>

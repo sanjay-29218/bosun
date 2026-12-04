@@ -310,6 +310,7 @@ const environmentUnlinkCommand = Command.make("unlink", {
   ...authLocationFlags,
   environmentId: Argument.String("environment-id").pipe(
     Argument.withDescription("The linked environment's id, from `t3 environment list`."),
+    Argument.withSchema(Schema.String.pipe(Schema.decodeTo(Schema.toType(EnvironmentId)))),
   ),
 }).pipe(
   Command.withDescription(
@@ -318,9 +319,7 @@ const environmentUnlinkCommand = Command.make("unlink", {
   Command.withHandler((flags) =>
     runWithPeerLinks(flags, () =>
       Effect.gen(function* () {
-        const { removed, endedThere } = yield* unlinkFromCli(
-          EnvironmentId.make(flags.environmentId),
-        );
+        const { removed, endedThere } = yield* unlinkFromCli(flags.environmentId);
         yield* Console.log(
           !removed
             ? `No linked environment ${flags.environmentId}.\n`

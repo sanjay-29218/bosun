@@ -1,14 +1,12 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { buildCrewRoster, type CrewRosterEntry } from "@t3tools/client-runtime/state/crew-roster";
 import { workGroupLead } from "@t3tools/client-runtime/state/work-groups";
-import { featureIssueRef, type ScopedThreadRef, type ThreadId } from "@t3tools/contracts";
-import { useNavigate } from "@tanstack/react-router";
+import { featureIssueRef, type ScopedThreadRef } from "@t3tools/contracts";
 
 import { useThreadShell } from "../../state/entities";
 import { useWorkGroup } from "../../state/workGroup";
-import { buildThreadRouteParams } from "../../threadRoutes";
 import { CrewRosterHereMark, CrewRosterIcon, CrewRosterStatus } from "./CrewRosterIcon";
 import { FeatureTag } from "./FeatureTag";
+import { type CrewThreadOpenProps, useCrewThreadTrigger } from "./useCrewThreadTrigger";
 
 function SectionTitle({ children }: { readonly children: string }) {
   return <h3 className="px-1 text-xs font-medium text-muted-foreground">{children}</h3>;
@@ -21,7 +19,7 @@ function SectionTitle({ children }: { readonly children: string }) {
 export function CrewPanel(props: { readonly threadRef: ScopedThreadRef }) {
   const thread = useThreadShell(props.threadRef);
   const group = useWorkGroup(thread?.feature || thread?.crewRequest ? props.threadRef : null);
-  const navigate = useNavigate();
+  const crewTrigger = useCrewThreadTrigger(props.threadRef);
   if (!thread || !group) {
     return (
       <p className="p-4 text-sm text-muted-foreground">
@@ -33,12 +31,6 @@ export function CrewPanel(props: { readonly threadRef: ScopedThreadRef }) {
   // The lead's thread holds the feature's branch and pull request; its crew works in the same.
   const lead = group.kind === "feature" ? workGroupLead(group) : null;
   const pullRequest = lead ? (lead.linkedPullRequest ?? lead.branchPullRequest ?? null) : null;
-  const openThread = (threadId: ThreadId) =>
-    void navigate({
-      to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, threadId)),
-    });
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex flex-col gap-4 p-3 text-sm">
@@ -63,7 +55,7 @@ export function CrewPanel(props: { readonly threadRef: ScopedThreadRef }) {
                 key={entry.key}
                 entry={entry}
                 here={entry.threadId === thread.id}
-                onOpenThread={openThread}
+                openProps={crewTrigger(entry.threadId)}
               />
             ))}
           </ol>
@@ -88,7 +80,7 @@ export function CrewPanel(props: { readonly threadRef: ScopedThreadRef }) {
 function CrewPanelEntry(props: {
   readonly entry: CrewRosterEntry;
   readonly here: boolean;
-  readonly onOpenThread: (threadId: ThreadId) => void;
+  readonly openProps: CrewThreadOpenProps;
 }) {
   const { entry } = props;
   return (
@@ -97,7 +89,7 @@ function CrewPanelEntry(props: {
       <button
         type="button"
         aria-current={props.here ? "page" : undefined}
-        onClick={() => props.onOpenThread(entry.threadId)}
+        {...props.openProps}
         className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/60"
       >
         <CrewRosterIcon tone={entry.tone} />

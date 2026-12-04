@@ -81,22 +81,22 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
       replace: true,
     });
   const close = () => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: {} });
-  const back = { label: gt("Workflows and roles"), onBack: close };
+  const back = { label: gt`Workflows and roles`, onBack: close };
   // Null while loading. An editor still shows it over its kept library, so a disconnect is visible.
   const status = isLoaded(live)
     ? null
     : live !== null
       ? live.error
       : environmentId !== null && connected.includes(environmentId)
-        ? gt("This environment doesn't run feature crews.")
-        : gt("This environment isn't connected.");
+        ? gt`This environment doesn't run feature crews.`
+        : gt`This environment isn't connected.`;
   const notice = status === null ? null : <LibraryStatus status={status} />;
 
   if (search.new === undefined && !selecting) {
     return (
       <CrewSettingsFrame
         back={null}
-        title={gt("Workflows and roles")}
+        title={gt`Workflows and roles`}
         actions={isLoaded(live) ? <ImportAction environmentId={live.environmentId} /> : null}
       >
         {environmentId === null ? (
@@ -117,7 +117,7 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
     return (
       <CrewSettingsFrame
         back={back}
-        title={search.new === "workflow" ? gt("New workflow") : gt("New role")}
+        title={search.new === "workflow" ? gt`New workflow` : gt`New role`}
         actions={null}
       >
         {library === null ? null : notice}
@@ -177,7 +177,7 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
   }
   const removedWorkflow = search.workflowId !== undefined;
   return (
-    <CrewSettingsFrame back={back} title={gt("Workflows and roles")} actions={null}>
+    <CrewSettingsFrame back={back} title={gt`Workflows and roles`} actions={null}>
       {library === null ? (
         <LibraryStatus status={status} />
       ) : (
@@ -218,7 +218,7 @@ function NewRole({
   if (defaultModel === null) {
     return (
       <LibraryStatus
-        status={gt("Set up a provider on this environment to give new roles a model.")}
+        status={gt`Set up a provider on this environment to give new roles a model.`}
       />
     );
   }
@@ -275,7 +275,7 @@ function NewWorkflow({
 }) {
   const gt = useGT();
   if (!roles.some((role) => role.enabled)) {
-    return <LibraryStatus status={gt("Add a role first. A workflow's crew are roles.")} />;
+    return <LibraryStatus status={gt`Add a role first. A workflow's crew are roles.`} />;
   }
   return (
     <WorkflowEditorForm
@@ -306,7 +306,7 @@ function ImportAction({ environmentId }: { readonly environmentId: EnvironmentId
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         <DownloadIcon />
-        {gt("Import from…")}
+        {gt`Import from…`}
       </Button>
       <LibraryImportDialog
         environmentId={environmentId}

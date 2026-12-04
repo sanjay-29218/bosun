@@ -15,7 +15,7 @@ import type {
 } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -123,18 +123,16 @@ function ImportForm({
   const list = links.data?.links ?? null;
   const reasonOf = (link: PeerLinkSummary) => {
     if (older.has(link.environmentId)) {
-      return gt("Update Bosun on {machine} to import from it", { machine: link.label });
+      return gt`Update Bosun on ${{ machine: link.label }} to import from it`;
     }
     const health = peerLinkHealth(link, DateTime.makeUnsafe(nowMinute));
-    if (health.kind === "expired") return gt("Expired. Link it again.");
+    if (health.kind === "expired") return gt`Expired. Link it again.`;
     // The link's own reason is the server's English; the person reads this one.
     if (health.kind === "unreachable" || health.kind === "failing") {
-      return gt("Not answering right now");
+      return gt`Not answering right now`;
     }
     if (link.access !== "full-access") {
-      return gt("Needs full access. Link {machine} again with full access.", {
-        machine: link.label,
-      });
+      return gt`Needs full access. Link ${{ machine: link.label }} again with full access.`;
     }
     return null;
   };
@@ -202,10 +200,13 @@ function ImportForm({
     }
     toastManager.add({
       type: "success",
-      title: gt(
-        "{count, plural, one {Imported {count} item from {machine}} other {Imported {count} items from {machine}}}",
-        { count: result.value.imported.length, machine: sourceLabel ?? "" },
-      ),
+      title: gt`${plural(
+        { count: result.value.imported.length },
+        {
+          one: part`Imported ${{ count: result.value.imported.length }} item from ${{ machine: sourceLabel ?? "" }}`,
+          other: part`Imported ${{ count: result.value.imported.length }} items from ${{ machine: sourceLabel ?? "" }}`,
+        },
+      )}`,
     });
     onClose();
   };
@@ -226,24 +227,30 @@ function ImportForm({
       .filter((role) => !chosen.some((item) => item.kind === "role" && item.id === role.id))
       .map((role) => role.replaces?.name ?? role.name);
     return ours.length === 0
-      ? gt("{count, plural, one {{count} crew role} other {{count} crew roles}}", { count })
-      : gt(
-          "{count, plural, one {{count} crew role · uses your {names}} other {{count} crew roles · uses your {names}}}",
-          { count, names: ours.join(", ") },
-        );
+      ? gt`${plural(
+          { count },
+          { one: part`${{ count }} crew role`, other: part`${{ count }} crew roles` },
+        )}`
+      : gt`${plural(
+          { count },
+          {
+            one: part`${{ count }} crew role · uses your ${{ names: ours.join(", ") }}`,
+            other: part`${{ count }} crew roles · uses your ${{ names: ours.join(", ") }}`,
+          },
+        )}`;
   };
   const itemRow = (item: LibraryImportableItem) => {
     const locked = item.kind === "role" && neededBy.has(item.id) && !ticked.has(keyOf(item));
     const checked = item.status === "current" || ticked.has(keyOf(item)) || locked;
     const detail =
       item.status === "current"
-        ? gt("Already up to date")
+        ? gt`Already up to date`
         : locked
-          ? gt("Needed by {workflow}", { workflow: neededBy.get(item.id) ?? "" })
+          ? gt`Needed by ${{ workflow: neededBy.get(item.id) ?? "" }}`
           : item.kind === "workflow"
             ? crewDetail(item)
             : item.status === "new"
-              ? gt("Not on {machine}", { machine: environmentLabel })
+              ? gt`Not on ${{ machine: environmentLabel }}`
               : null;
     const replaces = item.replaces;
     const note =
@@ -253,18 +260,15 @@ function ImportForm({
         </Badge>
       ) : replaces === null ? null : replaces.importedFrom !== null ? (
         <span className="text-xs text-warning-foreground">
-          {gt("Replaces your {name} from {machine}", {
-            name: replaces.name,
-            machine: replaces.importedFrom,
-          })}
+          {gt`Replaces your ${{ name: replaces.name }} from ${{ machine: replaces.importedFrom }}`}
         </span>
       ) : replaces.stock ? (
         <span className="text-xs text-muted-foreground">
-          {gt("Replaces the starter {name}", { name: replaces.name })}
+          {gt`Replaces the starter ${{ name: replaces.name }}`}
         </span>
       ) : (
         <span className="text-xs text-warning-foreground">
-          {gt("Replaces your {name}", { name: replaces.name })}
+          {gt`Replaces your ${{ name: replaces.name }}`}
         </span>
       );
     const disabled = item.status === "current" || locked;
@@ -308,15 +312,10 @@ function ImportForm({
     <>
       <DialogHeader>
         <DialogTitle>
-          {sourceLabel === null
-            ? gt("Import from…")
-            : gt("Import from {machine}", { machine: sourceLabel })}
+          {sourceLabel === null ? gt`Import from…` : gt`Import from ${{ machine: sourceLabel }}`}
         </DialogTitle>
         <DialogDescription>
-          {gt(
-            "Into {machine}. You can edit what you import. When the original changes, it shows Update available.",
-            { machine: environmentLabel },
-          )}
+          {gt`Into ${{ machine: environmentLabel }}. You can edit what you import. When the original changes, it shows Update available.`}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -368,10 +367,7 @@ function ImportForm({
               </div>
               {canLink ? (
                 <div className="flex justify-end">
-                  <LinkEnvironmentAction
-                    environmentId={environmentId}
-                    label={gt("Link a machine")}
-                  />
+                  <LinkEnvironmentAction environmentId={environmentId} label={gt`Link a machine`} />
                 </div>
               ) : null}
             </div>
@@ -399,7 +395,7 @@ function ImportForm({
                   <div className="flex justify-end">
                     <LinkEnvironmentAction
                       environmentId={environmentId}
-                      label={gt("Link another machine")}
+                      label={gt`Link another machine`}
                     />
                   </div>
                 ) : null}
@@ -407,7 +403,7 @@ function ImportForm({
               {current?.status === "checking" ? (
                 <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
                   <Spinner size="xs" />
-                  {gt("Checking {machine}…", { machine: sourceLabel ?? "" })}
+                  {gt`Checking ${{ machine: sourceLabel ?? "" }}…`}
                 </p>
               ) : current?.status === "failed" ? (
                 <Alert variant="error">
@@ -428,16 +424,10 @@ function ImportForm({
                   <TriangleAlertIcon />
                   <AlertDescription>
                     {listed.problem === "outdated"
-                      ? gt("Update Bosun on {machine} to import from it.", {
-                          machine: listed.source.label,
-                        })
+                      ? gt`Update Bosun on ${{ machine: listed.source.label }} to import from it.`
                       : listed.problem === "denied"
-                        ? gt("Importing from {machine} needs a full-access link.", {
-                            machine: listed.source.label,
-                          })
-                        : gt("{machine} didn't answer. Try again when it's on.", {
-                            machine: listed.source.label,
-                          })}
+                        ? gt`Importing from ${{ machine: listed.source.label }} needs a full-access link.`
+                        : gt`${{ machine: listed.source.label }} didn't answer. Try again when it's on.`}
                   </AlertDescription>
                   {listed.problem === "outdated" ? null : (
                     <AlertAction>
@@ -456,7 +446,7 @@ function ImportForm({
                   <Empty size="compact">
                     <EmptyHeader>
                       <EmptyTitle>
-                        {gt("Nothing new on {machine}", { machine: listed.source.label })}
+                        {gt`Nothing new on ${{ machine: listed.source.label }}`}
                       </EmptyTitle>
                       <EmptyDescription>
                         <T>
@@ -469,17 +459,11 @@ function ImportForm({
               ) : listed !== null ? (
                 <>
                   {section(
-                    gt("Workflows on {machine} · {count}", {
-                      count: workflows.length,
-                      machine: listed.source.label,
-                    }),
+                    gt`Workflows on ${{ machine: listed.source.label }} · ${{ count: workflows.length }}`,
                     workflows,
                   )}
                   {section(
-                    gt("Roles on {machine} · {count}", {
-                      count: roles.length,
-                      machine: listed.source.label,
-                    }),
+                    gt`Roles on ${{ machine: listed.source.label }} · ${{ count: roles.length }}`,
                     roles,
                   )}
                 </>
@@ -512,11 +496,11 @@ function ImportForm({
         <Button disabled={running || chosen.length === 0} onClick={() => void submit()}>
           {running ? <Spinner size="xs" /> : null}
           {running
-            ? gt("Importing…")
+            ? gt`Importing…`
             : replacing.length > 0
-              ? gt("Import and replace")
+              ? gt`Import and replace`
               : chosen.length === 0
-                ? gt("Import")
+                ? gt`Import`
                 : libraryImportButtonLabel(chosen, m)}
         </Button>
       </DialogFooter>

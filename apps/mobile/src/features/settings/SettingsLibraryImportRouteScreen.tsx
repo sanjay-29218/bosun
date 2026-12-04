@@ -40,7 +40,7 @@ export function SettingsLibraryImportRouteScreen({
   const insets = useSafeAreaInsets();
   const { environments } = useEnvironments();
   const environment = environments.find((candidate) => candidate.environmentId === environmentId);
-  const here = environment?.label ?? gt("This environment");
+  const here = environment?.label ?? gt`This environment`;
   const canImport = useCanImport(environmentId);
   const offered = canImport && offersLinkedEnvironments(environment?.serverConfig);
   const links = useEnvironmentQuery(
@@ -91,22 +91,19 @@ export function SettingsLibraryImportRouteScreen({
   };
 
   const noteOf = (item: LibraryImportableItem) => {
-    if (item.status === "current") return gt("Already up to date");
-    if (item.status === "update") return gt("Update available");
+    if (item.status === "current") return gt`Already up to date`;
+    if (item.status === "update") return gt`Update available`;
     if (item.kind === "role" && neededBy.has(item.id) && !ticked.has(libraryImportKey(item))) {
-      return gt("Needed by {workflow}", { workflow: neededBy.get(item.id) ?? "" });
+      return gt`Needed by ${{ workflow: neededBy.get(item.id) ?? "" }}`;
     }
     const replaces = item.replaces;
-    if (replaces === null) return gt("Not on {machine}", { machine: here });
+    if (replaces === null) return gt`Not on ${{ machine: here }}`;
     if (replaces.importedFrom !== null) {
-      return gt("Replaces your {name} from {machine}", {
-        name: replaces.name,
-        machine: replaces.importedFrom,
-      });
+      return gt`Replaces your ${{ name: replaces.name }} from ${{ machine: replaces.importedFrom }}`;
     }
     return replaces.stock
-      ? gt("Replaces the starter {name}", { name: replaces.name })
-      : gt("Replaces your {name}", { name: replaces.name });
+      ? gt`Replaces the starter ${{ name: replaces.name }}`
+      : gt`Replaces your ${{ name: replaces.name }}`;
   };
   const itemRows = (kind: LibraryImportableItem["kind"]) =>
     items
@@ -137,7 +134,7 @@ export function SettingsLibraryImportRouteScreen({
 
   const list = links.data?.links ?? null;
   return (
-    <SettingsScreen title={gt("Import from…")}>
+    <SettingsScreen title={gt`Import from…`}>
       <ScreenScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
@@ -145,23 +142,15 @@ export function SettingsLibraryImportRouteScreen({
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <Text className="text-sm text-foreground-muted">
-          {gt(
-            "Into {machine}. You can edit what you import. When the original changes, it shows Update available.",
-            { machine: here },
-          )}
+          {gt`Into ${{ machine: here }}. You can edit what you import. When the original changes, it shows Update available.`}
         </Text>
         {!canImport ? (
           <Text className="text-foreground-muted">
-            {gt(
-              "Importing into {machine} isn't available here. Update Bosun there, or connect with access that can change its workflows and roles.",
-              { machine: here },
-            )}
+            {gt`Importing into ${{ machine: here }} isn't available here. Update Bosun there, or connect with access that can change its workflows and roles.`}
           </Text>
         ) : !offered ? (
           <Text className="text-foreground-muted">
-            {gt("Linked environments are off on {machine}. Turn them on in Settings → Labs.", {
-              machine: here,
-            })}
+            {gt`Linked environments are off on ${{ machine: here }}. Turn them on in Settings → Labs.`}
           </Text>
         ) : list === null ? (
           <Text className="text-foreground-muted">
@@ -172,7 +161,7 @@ export function SettingsLibraryImportRouteScreen({
             <T>No linked machines. Link another machine running Bosun first.</T>
           </Text>
         ) : (
-          <SettingsSection title={gt("From")}>
+          <SettingsSection title={gt`From`}>
             <View className="flex-row flex-wrap gap-2 p-4">
               {list.map((link) => (
                 <Action
@@ -194,27 +183,21 @@ export function SettingsLibraryImportRouteScreen({
         {listed !== null && listed.problem !== null ? (
           <Text className="text-amber-600">
             {listed.problem === "outdated"
-              ? gt("Update Bosun on {machine} to import from it.", { machine: listed.source.label })
+              ? gt`Update Bosun on ${{ machine: listed.source.label }} to import from it.`
               : listed.problem === "denied"
-                ? gt("Importing from {machine} needs a full-access link.", {
-                    machine: listed.source.label,
-                  })
-                : gt("{machine} didn't answer. Try again when it's on.", {
-                    machine: listed.source.label,
-                  })}
+                ? gt`Importing from ${{ machine: listed.source.label }} needs a full-access link.`
+                : gt`${{ machine: listed.source.label }} didn't answer. Try again when it's on.`}
           </Text>
         ) : null}
         {listed !== null && listed.problem === null ? (
           <>
             {items.some((item) => item.kind === "workflow") ? (
-              <SettingsSection
-                title={gt("Workflows on {machine}", { machine: listed.source.label })}
-              >
+              <SettingsSection title={gt`Workflows on ${{ machine: listed.source.label }}`}>
                 <View className="gap-2 p-4">{itemRows("workflow")}</View>
               </SettingsSection>
             ) : null}
             {items.some((item) => item.kind === "role") ? (
-              <SettingsSection title={gt("Roles on {machine}", { machine: listed.source.label })}>
+              <SettingsSection title={gt`Roles on ${{ machine: listed.source.label }}`}>
                 <View className="gap-2 p-4">{itemRows("role")}</View>
               </SettingsSection>
             ) : null}
@@ -224,11 +207,11 @@ export function SettingsLibraryImportRouteScreen({
             <Action
               label={
                 running
-                  ? gt("Importing…")
+                  ? gt`Importing…`
                   : replacing.length > 0
-                    ? gt("Import and replace")
+                    ? gt`Import and replace`
                     : chosen.length === 0
-                      ? gt("Import")
+                      ? gt`Import`
                       : libraryImportButtonLabel(chosen, m)
               }
               selected

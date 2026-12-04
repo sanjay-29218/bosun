@@ -40,7 +40,7 @@ export function ImportFromAction({ environmentId }: { readonly environmentId: En
   if (!useCanImport(environmentId)) return null;
   return (
     <Action
-      label={gt("Import from…")}
+      label={gt`Import from…`}
       onPress={() => navigation.navigate("SettingsLibraryImport", { environmentId })}
     />
   );
@@ -93,7 +93,7 @@ export function MobileImportBanner(props: {
       <View className="flex-row flex-wrap gap-2 pt-1">
         {banner.actions.includes("take") ? (
           <Action
-            label={gt("Take update")}
+            label={gt`Take update`}
             disabled={busy || props.unsaved}
             onPress={() =>
               void run(() =>
@@ -112,7 +112,7 @@ export function MobileImportBanner(props: {
         ) : null}
         {banner.actions.includes("skip") ? (
           <Action
-            label={gt("Skip")}
+            label={gt`Skip`}
             disabled={busy}
             onPress={() =>
               void run(() =>
@@ -126,13 +126,13 @@ export function MobileImportBanner(props: {
         ) : null}
         {banner.actions.includes("detach") ? (
           <Action
-            label={gt("Keep as my own")}
+            label={gt`Keep as my own`}
             disabled={busy}
             onPress={() =>
               Dialog.confirm({
-                title: gt("Keep {name} as your own?", { name: props.item.name }),
-                message: gt("It stops showing updates from {machine}.", { machine: from.label }),
-                confirmText: gt("Keep as my own"),
+                title: gt`Keep ${{ name: props.item.name }} as your own?`,
+                message: gt`It stops showing updates from ${{ machine: from.label }}.`,
+                confirmText: gt`Keep as my own`,
                 onConfirm: () =>
                   void run(() =>
                     detach({
@@ -211,13 +211,7 @@ export function AlsoUpdateOnSheet(props: {
               <T>Also update on</T>
             </Text>
             <Text className="text-sm text-foreground-muted">
-              {gt(
-                "{machines} imported {name}. Turned-on machines take this change within a minute; the rest see Update available.",
-                {
-                  machines: shown.map((importer) => importer.label).join(", "),
-                  name: props.name,
-                },
-              )}
+              {gt`${{ machines: shown.map((importer) => importer.label).join(", ") }} imported ${{ name: props.name }}. Turned-on machines take this change within a minute; the rest see Update available.`}
             </Text>
             {shown.map((importer) => {
               const on = ticked.has(importer.environmentId);
@@ -226,8 +220,8 @@ export function AlsoUpdateOnSheet(props: {
                   <Action
                     label={
                       on
-                        ? gt("{machine}: on", { machine: importer.label })
-                        : gt("{machine}: off", { machine: importer.label })
+                        ? gt`${{ machine: importer.label }}: on`
+                        : gt`${{ machine: importer.label }}: off`
                     }
                     selected={on}
                     onPress={() =>
@@ -248,13 +242,9 @@ export function AlsoUpdateOnSheet(props: {
               );
             })}
             <View className="flex-row flex-wrap gap-2 pt-2">
-              <Action label={gt("Cancel")} onPress={props.onCancel} />
+              <Action label={gt`Cancel`} onPress={props.onCancel} />
               <Action
-                label={
-                  ticked.size === 0
-                    ? gt("Save")
-                    : gt("Save and update {count}", { count: ticked.size })
-                }
+                label={ticked.size === 0 ? gt`Save` : gt`Save and update ${{ count: ticked.size }}`}
                 selected
                 onPress={() =>
                   props.onSave(

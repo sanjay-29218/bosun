@@ -9,8 +9,7 @@ import {
   type RoleConfig,
   type WorkflowConfig,
 } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, part, plural, type M } from "gt-i18n";
 
 /** Roles and workflows are environment-local, so their ids only mean something with it. */
 const libraryItemKey = (environmentId: EnvironmentId, id: string) => `${environmentId}:${id}`;
@@ -19,9 +18,9 @@ const libraryItemKey = (environmentId: EnvironmentId, id: string) => `${environm
 export function roleAvailabilityNote(
   role: RoleConfig,
   workflows: ReadonlyArray<WorkflowConfig>,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
-  if (!role.enabled) return resolve(msg("Off", { $context: "a role that is switched off" }));
+  if (!role.enabled) return resolve(msg({ context: "a role that is switched off" })`Off`);
   const used = workflows.some((workflow) => workflow.crewRoleIds.includes(role.id));
   return used ? null : resolve(msg("Not in a workflow"));
 }
@@ -69,32 +68,32 @@ interface Imported {
   readonly importedFrom: ImportedFrom | null;
 }
 
-const problemLine = (problem: LibraryImportProblem, machine: string, resolve: MFunctionType) => {
+const problemLine = (problem: LibraryImportProblem, machine: string, resolve: M) => {
   switch (problem) {
     case "unreachable":
-      return resolve(msg("From {machine} · Couldn't reach it", { machine }));
+      return resolve(msg`From ${{ machine }} · Couldn't reach it`);
     case "expired":
-      return resolve(msg("From {machine} · Link expired", { machine }));
+      return resolve(msg`From ${{ machine }} · Link expired`);
     case "denied":
-      return resolve(msg("From {machine} · Needs a full-access link", { machine }));
+      return resolve(msg`From ${{ machine }} · Needs a full-access link`);
     case "outdated":
-      return resolve(msg("From {machine} · Update Bosun there", { machine }));
+      return resolve(msg`From ${{ machine }} · Update Bosun there`);
     case "removed":
-      return resolve(msg("From {machine} · Removed there", { machine }));
+      return resolve(msg`From ${{ machine }} · Removed there`);
     case "notLinked":
-      return resolve(msg("From {machine} · Link it to get updates", { machine }));
+      return resolve(msg`From ${{ machine }} · Link it to get updates`);
   }
 };
 
 /** The muted line under an imported workflow or role in a list; null for one made here. */
-export function libraryImportLine(item: Imported, resolve: MFunctionType = mFallback) {
+export function libraryImportLine(item: Imported, resolve: M = mFallback) {
   const from = item.importedFrom;
   if (from === null) return null;
   const machine = from.label;
   if (from.problem !== null) return problemLine(from.problem, machine, resolve);
   return libraryImportState(item).edited
-    ? resolve(msg("From {machine} · Changed here", { machine }))
-    : resolve(msg("From {machine}", { machine }));
+    ? resolve(msg`From ${{ machine }} · Changed here`)
+    : resolve(msg`From ${{ machine }}`);
 }
 
 export type LibraryImportAction = "take" | "skip" | "detach" | "link";
@@ -106,20 +105,20 @@ export interface LibraryImportBanner {
   readonly actions: ReadonlyArray<LibraryImportAction>;
 }
 
-const problemTitle = (problem: LibraryImportProblem, machine: string, resolve: MFunctionType) => {
+const problemTitle = (problem: LibraryImportProblem, machine: string, resolve: M) => {
   switch (problem) {
     case "unreachable":
-      return resolve(msg("Couldn't reach {machine}", { machine }));
+      return resolve(msg`Couldn't reach ${{ machine }}`);
     case "expired":
-      return resolve(msg("Link to {machine} expired", { machine }));
+      return resolve(msg`Link to ${{ machine }} expired`);
     case "denied":
-      return resolve(msg("{machine} needs a full-access link", { machine }));
+      return resolve(msg`${{ machine }} needs a full-access link`);
     case "outdated":
-      return resolve(msg("Update Bosun on {machine}", { machine }));
+      return resolve(msg`Update Bosun on ${{ machine }}`);
     case "removed":
-      return resolve(msg("Removed on {machine}", { machine }));
+      return resolve(msg`Removed on ${{ machine }}`);
     case "notLinked":
-      return resolve(msg("Link {machine} to get its updates", { machine }));
+      return resolve(msg`Link ${{ machine }} to get its updates`);
   }
 };
 
@@ -127,7 +126,7 @@ const problemTitle = (problem: LibraryImportProblem, machine: string, resolve: M
 export function libraryImportBanner(
   kind: LibraryItemKind,
   item: Imported,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): LibraryImportBanner | null {
   const from = item.importedFrom;
   if (from === null) return null;
@@ -138,9 +137,7 @@ export function libraryImportBanner(
       variant: "info",
       title: problemTitle(from.problem, machine, resolve),
       description: resolve(
-        msg("This came from {machine}. Link {machine} from this machine to see its updates.", {
-          machine,
-        }),
+        msg`This came from ${{ machine }}. Link ${{ machine }} from this machine to see its updates.`,
       ),
       actions: ["link", "detach"],
     };
@@ -177,7 +174,7 @@ export function libraryImportBanner(
           : resolve(msg("Taking it replaces this workflow's name, instructions and crew."));
     return {
       variant: "info",
-      title: resolve(msg("Update available from {machine}", { machine })),
+      title: resolve(msg`Update available from ${{ machine }}`),
       description,
       actions: ["take", "skip"],
     };
@@ -185,19 +182,15 @@ export function libraryImportBanner(
   return edited
     ? {
         variant: "default",
-        title: resolve(msg("Imported from {machine} · changed here", { machine })),
-        description: resolve(
-          msg("Your edits stay until you take an update from {machine}.", { machine }),
-        ),
+        title: resolve(msg`Imported from ${{ machine }} · changed here`),
+        description: resolve(msg`Your edits stay until you take an update from ${{ machine }}.`),
         actions: ["detach"],
       }
     : {
         variant: "default",
-        title: resolve(msg("Imported from {machine}", { machine })),
+        title: resolve(msg`Imported from ${{ machine }}`),
         description: resolve(
-          msg("You can edit it here. You'll see Update available when {machine} changes it.", {
-            machine,
-          }),
+          msg`You can edit it here. You'll see Update available when ${{ machine }} changes it.`,
         ),
         actions: ["detach"],
       };
@@ -208,13 +201,13 @@ export function libraryImporterLine(
   importer: LibraryImporter,
   revision: number,
   when: string,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
-  if (importer.pending) return resolve(msg("Update waiting · last seen {when}", { when }));
-  if (importer.edited) return resolve(msg("Changed there · checked {when}", { when }));
+  if (importer.pending) return resolve(msg`Update waiting · last seen ${{ when }}`);
+  if (importer.edited) return resolve(msg`Changed there · checked ${{ when }}`);
   return importer.revision === revision
-    ? resolve(msg("Has this version · checked {when}", { when }))
-    : resolve(msg("Has an older version · checked {when}", { when }));
+    ? resolve(msg`Has this version · checked ${{ when }}`)
+    : resolve(msg`Has an older version · checked ${{ when }}`);
 }
 
 export const libraryImportKey = (item: Pick<LibraryImportableItem, "kind" | "id">) =>
@@ -256,28 +249,37 @@ export const libraryImportDefaults = (items: ReadonlyArray<LibraryImportableItem
 /** The import button: how many workflows and roles it brings. */
 export function libraryImportButtonLabel(
   chosen: ReadonlyArray<Pick<LibraryImportableItem, "kind">>,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
   const workflows = chosen.filter((item) => item.kind === "workflow").length;
   const roles = chosen.length - workflows;
   if (workflows === 0) {
     return resolve(
-      msg("{roles, plural, one {Import {roles} role} other {Import {roles} roles}}", { roles }),
+      msg`${plural(
+        { roles },
+        { one: part`Import ${{ roles }} role`, other: part`Import ${{ roles }} roles` },
+      )}`,
     );
   }
   if (roles === 0) {
     return resolve(
-      msg(
-        "{workflows, plural, one {Import {workflows} workflow} other {Import {workflows} workflows}}",
+      msg`${plural(
         { workflows },
-      ),
+        {
+          one: part`Import ${{ workflows }} workflow`,
+          other: part`Import ${{ workflows }} workflows`,
+        },
+      )}`,
     );
   }
   return resolve(
-    msg(
-      "{workflows, plural, one {Import {workflows} workflow} other {Import {workflows} workflows}}, {roles, plural, one {{roles} role} other {{roles} roles}}",
-      { workflows, roles },
-    ),
+    msg`${plural(
+      { workflows },
+      {
+        one: part`Import ${{ workflows }} workflow`,
+        other: part`Import ${{ workflows }} workflows`,
+      },
+    )}, ${plural({ roles }, { one: part`${{ roles }} role`, other: part`${{ roles }} roles` })}`,
   );
 }
 
@@ -285,16 +287,10 @@ export function libraryImportButtonLabel(
 export function libraryReplaceWarning(
   replacing: ReadonlyArray<LibraryImportableItem>,
   machine: string,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
+  const names = replacing.map((item) => item.replaces?.name ?? item.name).join(", ");
   return resolve(
-    msg(
-      "Replaces {count} of {machine}''s workflows and roles: {names}. Features already running keep theirs.",
-      {
-        count: replacing.length,
-        machine,
-        names: replacing.map((item) => item.replaces?.name ?? item.name).join(", "),
-      },
-    ),
+    msg`Replaces ${{ count: replacing.length }} of ${{ machine }}'s workflows and roles: ${{ names }}. Features already running keep theirs.`,
   );
 }

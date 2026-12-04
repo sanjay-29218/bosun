@@ -84,7 +84,7 @@ function Editor(props: {
   return (
     <View className="gap-2 rounded-xl border border-border-subtle p-3">
       <Text className="text-sm font-t3-medium text-foreground">
-        {props.workflow?.name ?? gt("New workflow")}
+        {props.workflow?.name ?? gt`New workflow`}
       </Text>
       {props.workflow === null ? null : (
         <MobileImportBanner
@@ -96,8 +96,8 @@ function Editor(props: {
         />
       )}
       <AppTextInput
-        accessibilityLabel={gt("Workflow name")}
-        placeholder={gt("Name")}
+        accessibilityLabel={gt`Workflow name`}
+        placeholder={gt`Name`}
         value={name}
         onChangeText={setName}
         maxLength={200}
@@ -123,8 +123,8 @@ function Editor(props: {
         })}
       </View>
       <AppTextInput
-        accessibilityLabel={gt("Workflow instructions")}
-        placeholder={gt("Instructions for the lead")}
+        accessibilityLabel={gt`Workflow instructions`}
+        placeholder={gt`Instructions for the lead`}
         value={instructions}
         onChangeText={setInstructions}
         maxLength={16000}
@@ -134,7 +134,7 @@ function Editor(props: {
       />
       <View className="flex-row flex-wrap gap-2">
         <Action
-          label={gt("Save workflow")}
+          label={gt`Save workflow`}
           disabled={!canSave || props.busy}
           onPress={() => {
             if (props.workflow && props.workflow.importers.length > 0) setAsking(true);
@@ -143,7 +143,7 @@ function Editor(props: {
         />
         {props.workflow && props.workflow.id !== FEATURE_DELIVERY_WORKFLOW_ID ? (
           <Action
-            label={gt("Delete workflow")}
+            label={gt`Delete workflow`}
             disabled={props.busy}
             onPress={() => props.onDelete(props.workflow!)}
           />
@@ -192,7 +192,7 @@ export function MobileWorkflowsPanel(props: { readonly environmentId: Environmen
       {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
       <View className="flex-row flex-wrap gap-2">
         <Action
-          label={gt("New workflow")}
+          label={gt`New workflow`}
           selected={workflowId === null}
           onPress={() => setWorkflowId(null)}
         />
@@ -228,11 +228,9 @@ export function MobileWorkflowsPanel(props: { readonly environmentId: Environmen
         }}
         onDelete={(target) =>
           Dialog.confirm({
-            title: gt("Delete workflow"),
-            message: gt("Delete {name}? New features can no longer follow it.", {
-              name: target.name,
-            }),
-            confirmText: gt("Delete", { $context: "verb, confirms deleting a workflow" }),
+            title: gt`Delete workflow`,
+            message: gt`Delete ${{ name: target.name }}? New features can no longer follow it.`,
+            confirmText: gt({ context: "verb, confirms deleting a workflow" })`Delete`,
             destructive: true,
             onConfirm: () =>
               void run(() => remove({ environmentId, input: { id: target.id } })).then(
