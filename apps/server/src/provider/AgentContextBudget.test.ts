@@ -27,6 +27,7 @@ import { CrewApprovals } from "../crew/CrewApprovals.ts";
 import { crewMcpCapabilities } from "../crew/crewMcpCapabilities.ts";
 import { CrewService } from "../crew/CrewService.ts";
 import { LibraryImports } from "../crew/LibraryImports.ts";
+import { ProjectLibraryOverrides } from "../crew/ProjectLibraryOverrides.ts";
 import { ProjectRequests } from "../crew/ProjectRequests.ts";
 import { CrewStore } from "../crew/CrewStore.ts";
 import { FeatureService } from "../features/FeatureService.ts";
@@ -136,6 +137,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(CrewApprovals)({}),
   Layer.mock(CrewService)({}),
   Layer.mock(LibraryImports)({}),
+  Layer.mock(ProjectLibraryOverrides)({}),
   Layer.mock(CrewStore)({}),
   Layer.mock(ProjectRequests)({}),
   Layer.mock(FeatureService)({}),

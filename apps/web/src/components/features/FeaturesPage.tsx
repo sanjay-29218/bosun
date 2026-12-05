@@ -73,7 +73,7 @@ import { useUiStateStore } from "../../uiStateStore";
 import { useSettingsProjectGroups } from "../settings/useSettingsProjectGroups";
 import { useEnvironmentQuery } from "../../state/query";
 import { rolesEnvironment } from "../../state/roles";
-import { primaryServerKeybindingsAtom } from "../../state/server";
+import { environmentServerConfigsAtom, primaryServerKeybindingsAtom } from "../../state/server";
 import { hasStarterRoles, useAddStarterRoles } from "../library/RoleEditor";
 import { Button } from "../ui/button";
 import { MainViewToggle } from "../MainViewToggle";
@@ -474,12 +474,17 @@ export function FeaturesPage(props: {
   // Workflows belong to an environment; the board reads the one New starts in.
   const newFeatureProject: EnvironmentProject | null = scopedProject ?? projects[0] ?? null;
   const workflowsByEnvironment = useBoardWorkflows(targets.map((target) => target.environmentId));
+  const serverConfigs = useAtomValue(environmentServerConfigsAtom);
   const workflowsFor = (owner: {
     readonly environmentId: EnvironmentId;
     readonly projectId: ProjectId;
   }) => ({
     workflows: workflowsByEnvironment.get(owner.environmentId) ?? [],
-    workflow: pickWorkflow(workflowsByEnvironment.get(owner.environmentId) ?? [], owner),
+    workflow: pickWorkflow(
+      workflowsByEnvironment.get(owner.environmentId) ?? [],
+      owner,
+      serverConfigs.get(owner.environmentId)?.settings,
+    ),
   });
   const description = (issue: EnvironmentIssue) =>
     issueBoard.tickets.get(issueKey(issue))?.description;

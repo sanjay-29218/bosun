@@ -15,7 +15,12 @@ import {
   selectScopedSettingsEnvironments,
 } from "./scopedSettings";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
-import { machineOnlySearch, selectSingleEnvironmentScope } from "./settingsScopeAxis";
+import {
+  machineOnlySearch,
+  type ProjectAxisCapability,
+  selectSingleEnvironmentScope,
+  settingsScopeIsMachineOnly,
+} from "./settingsScopeAxis";
 
 type ProjectFileMember = readonly [
   environmentId: EnvironmentId,
@@ -64,21 +69,30 @@ function useMemberProjectFiles(scope: ReturnType<typeof resolveSettingsScope>) {
 function useResolvedSettingsScope(
   urlSearch: SettingsScopeSearch,
   singleEnvironment: boolean,
-  machineOnly: boolean,
+  pageMachineOnly: boolean,
+  projectAxisCapability: ProjectAxisCapability | undefined,
 ) {
-  const rawSearch = machineOnly ? machineOnlySearch(urlSearch) : urlSearch;
   const groups = useSettingsProjectGroups();
   const { environments: availableEnvironments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const m = useMessages();
-  const search = singleEnvironment
-    ? selectSingleEnvironmentScope(
-        rawSearch,
-        resolveSettingsScope(rawSearch, groups, availableEnvironments, m),
-        availableEnvironments,
-        primaryEnvironmentId,
-      )
-    : rawSearch;
+  const pick = (rawSearch: SettingsScopeSearch) =>
+    singleEnvironment
+      ? selectSingleEnvironmentScope(
+          rawSearch,
+          resolveSettingsScope(rawSearch, groups, availableEnvironments, m),
+          availableEnvironments,
+          primaryEnvironmentId,
+        )
+      : rawSearch;
+  const withProject = pick(pageMachineOnly ? machineOnlySearch(urlSearch) : urlSearch);
+  const machineOnly = settingsScopeIsMachineOnly(
+    pageMachineOnly,
+    projectAxisCapability,
+    availableEnvironments,
+    withProject.machine,
+  );
+  const search = machineOnly && !pageMachineOnly ? pick(machineOnlySearch(urlSearch)) : withProject;
   const scope = resolveSettingsScope(search, groups, availableEnvironments, m);
   const projectFiles = useMemberProjectFiles(scope);
   const pendingWrites = useAtomValue(pendingScopedWritesAtom);
@@ -96,7 +110,7 @@ function useResolvedSettingsScope(
     targets.find((candidate) => candidate.environmentId === selected.environment?.environmentId) ??
     targets[0] ??
     null;
-  return { scope, groups, search, ...selected, targets, target };
+  return { scope, groups, search, ...selected, targets, target, machineOnly };
 }
 
 const SettingsScopeContext = createContext<
@@ -116,19 +130,27 @@ export function SettingsScopeProvider({
   children,
   singleEnvironment = false,
   machineOnly = false,
+  projectAxisCapability,
   deviceOnly = false,
 }: {
   singleEnvironment?: boolean;
   /** The page edits one machine's records and has no project axis. */
   machineOnly?: boolean;
+  /** The page has a project axis only on machines that report this capability. */
+  projectAxisCapability?: ProjectAxisCapability | undefined;
   /** The page hides the scope picker, so its client settings save for this device. */
   deviceOnly?: boolean;
   search: SettingsScopeSearch;
   onChange: (next: SettingsScopeSearch) => void;
   children: ReactNode;
 }) {
-  const resolved = useResolvedSettingsScope(search, singleEnvironment, machineOnly);
-  const value = { ...resolved, singleEnvironment, machineOnly, deviceOnly, selectScope: onChange };
+  const resolved = useResolvedSettingsScope(
+    search,
+    singleEnvironment,
+    machineOnly,
+    projectAxisCapability,
+  );
+  const value = { ...resolved, singleEnvironment, deviceOnly, selectScope: onChange };
   return <SettingsScopeContext value={value}>{children}</SettingsScopeContext>;
 }
 

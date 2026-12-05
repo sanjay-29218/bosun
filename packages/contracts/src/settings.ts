@@ -1268,6 +1268,21 @@ export const ProjectProviderInstanceOverride = Schema.Struct({
 });
 export type ProjectProviderInstanceOverride = typeof ProjectProviderInstanceOverride.Type;
 
+/** One role's fields for one project on this machine; extraInstructions append to the role's. */
+export const ProjectRoleOverride = Schema.Struct({
+  modelSelection: Schema.optionalKey(ModelSelection),
+  fallbackModelSelection: Schema.optionalKey(ModelSelection),
+  extraInstructions: Schema.optionalKey(TrimmedString),
+});
+export type ProjectRoleOverride = typeof ProjectRoleOverride.Type;
+
+/** A project's overrides on this machine's workflows and roles, keyed by role id. */
+export const ProjectCrewOverrides = Schema.Struct({
+  defaultWorkflowId: Schema.optionalKey(Schema.String),
+  roles: Schema.optionalKey(Schema.Record(Schema.String, ProjectRoleOverride)),
+});
+export type ProjectCrewOverrides = typeof ProjectCrewOverrides.Type;
+
 /** Absent keys inherit; null is a value for nullable settings.
  * providerInstances overrides fields per instance; other keys replace the whole setting. */
 export const ProjectSettingsOverrides = Schema.Struct({
@@ -1302,10 +1317,12 @@ export const ProjectSettingsOverrides = Schema.Struct({
   providerInstances: Schema.optionalKey(
     Schema.Record(ProviderInstanceId, ProjectProviderInstanceOverride),
   ),
+  // Local to this machine: never in t3.json, never sent with the library.
+  crew: Schema.optionalKey(ProjectCrewOverrides),
   // Sparse: merged per name over the environment's value, not a replacement.
   mcpServers: ForwardCompatibleOptional(McpServerProjectOverrides),
   disabledSkills: ForwardCompatibleOptional(DisabledSkillsProjectOverride),
-} satisfies Record<ProjectScopedServerSettingKey | "providerInstances", unknown>);
+} satisfies Record<ProjectScopedServerSettingKey | "providerInstances" | "crew", unknown>);
 export type ProjectSettingsOverrides = typeof ProjectSettingsOverrides.Type;
 
 // Whole-entry writers must round-trip unknown keys; keep the type closed to catch misspellings.
@@ -1982,7 +1999,7 @@ export const ServerSettingsPatch = Schema.Struct({
   defaultModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   defaultRuntimeMode: Schema.optionalKey(RuntimeMode),
   fallbackModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
-  /** Replaces each project's override set; null removes it. Omitted providerInstances retains its stored value. */
+  /** Replaces each project's override set; null removes it. Omitted providerInstances or crew retains its stored value. */
   projectSettingsOverrides: Schema.optionalKey(
     Schema.Record(
       ProjectId,

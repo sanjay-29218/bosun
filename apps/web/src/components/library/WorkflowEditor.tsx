@@ -39,11 +39,15 @@ function newWorkflowId(name: string) {
 /** A role the workflow can pick: an enabled one, or one it already has. */
 const pickable = (role: RoleConfig, picked: boolean) => role.enabled || picked;
 
-/** A workflow's name, crew and instructions; `workflow` null adds one. */
+/**
+ * A workflow's name, crew and instructions; `workflow` null adds one. `readOnly` shows it without
+ * the import banner or footer, as a project sees a workflow every project shares.
+ */
 export function WorkflowEditorForm({
   environmentId,
   workflow,
   roles,
+  readOnly = false,
   onSaved,
   onCancel,
   onDeleted,
@@ -51,6 +55,7 @@ export function WorkflowEditorForm({
   readonly environmentId: EnvironmentId;
   readonly workflow: WorkflowConfig | null;
   readonly roles: ReadonlyArray<RoleConfig>;
+  readonly readOnly?: boolean;
   readonly onSaved: (workflowId: string) => void;
   readonly onCancel: () => void;
   readonly onDeleted?: () => void;
@@ -88,7 +93,7 @@ export function WorkflowEditorForm({
   const crewOptions = roles.filter((role) => pickable(role, crewRoleIds.includes(role.id)));
 
   useUnsavedChangesGuard({
-    unsaved: edited,
+    unsaved: edited && !readOnly,
     saving: busy,
     message: gt`Leave without saving this workflow?`,
   });
@@ -165,7 +170,7 @@ export function WorkflowEditorForm({
         void submit();
       }}
     >
-      {workflow === null ? null : (
+      {workflow === null || readOnly ? null : (
         <LibraryImportBanner
           environmentId={environmentId}
           kind="workflow"
@@ -173,7 +178,7 @@ export function WorkflowEditorForm({
           unsaved={edited}
         />
       )}
-      <fieldset disabled={busy || !canEdit} className="min-w-0 space-y-6">
+      <fieldset disabled={busy || !canEdit || readOnly} className="min-w-0 space-y-6">
         <SettingsSection
           title={gt({
             context: "section heading for a workflow's name and instructions",
@@ -197,7 +202,7 @@ export function WorkflowEditorForm({
                 value={instructions}
                 maxLength={16_000}
                 size="lg"
-                disabled={busy || !canEdit}
+                disabled={busy || !canEdit || readOnly}
                 placeholder={gt`How the feature's lead runs the work and when to hand it to the crew`}
                 onChange={setInstructions}
               />
@@ -216,12 +221,15 @@ export function WorkflowEditorForm({
                     <label
                       key={role.id}
                       className={cn(
-                        "flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-accent",
+                        "flex items-center gap-2.5 rounded-md px-2.5 py-2",
+                        readOnly ? null : "cursor-pointer hover:bg-accent",
                         checked && "bg-accent/60",
                       )}
                     >
                       <Checkbox
                         checked={checked}
+                        // A disabled fieldset doesn't reach this checkbox, which isn't an input.
+                        disabled={busy || !canEdit || readOnly}
                         onCheckedChange={(next) =>
                           setCrewRoleIds((current) =>
                             next === true
@@ -246,7 +254,7 @@ export function WorkflowEditorForm({
             )}
           </div>
         </SettingsSection>
-        {workflow === null ? null : <LibraryImportedOn item={workflow} />}
+        {workflow === null || readOnly ? null : <LibraryImportedOn item={workflow} />}
       </fieldset>
       {workflow === null ? null : (
         <AlsoUpdateOnDialog
@@ -257,35 +265,37 @@ export function WorkflowEditorForm({
           onSave={(alsoUpdateOn) => void submit(alsoUpdateOn)}
         />
       )}
-      <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 bg-background/95 px-1 py-3 backdrop-blur-sm">
-        <div>
-          {workflow && workflow.id !== FEATURE_DELIVERY_WORKFLOW_ID && canDelete ? (
+      {readOnly ? null : (
+        <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 bg-background/95 px-1 py-3 backdrop-blur-sm">
+          <div>
+            {workflow && workflow.id !== FEATURE_DELIVERY_WORKFLOW_ID && canDelete ? (
+              <Button
+                type="button"
+                variant="ghost-destructive"
+                size="sm"
+                disabled={busy}
+                onClick={() => void deleteWorkflow()}
+              >
+                {gt`Delete workflow`}
+              </Button>
+            ) : null}
+          </div>
+          <div className="flex gap-2">
             <Button
               type="button"
-              variant="ghost-destructive"
+              variant="ghost-muted"
               size="sm"
-              disabled={busy}
-              onClick={() => void deleteWorkflow()}
+              disabled={busy || (workflow !== null && !edited)}
+              onClick={onCancel}
             >
-              {gt`Delete workflow`}
+              {workflow ? gt({ context: "verb, discards unsaved edits" })`Discard` : gt`Cancel`}
             </Button>
-          ) : null}
+            <Button type="submit" size="sm" disabled={!canSave}>
+              {workflow ? gt`Save workflow` : gt`Add workflow`}
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="ghost-muted"
-            size="sm"
-            disabled={busy || (workflow !== null && !edited)}
-            onClick={onCancel}
-          >
-            {workflow ? gt({ context: "verb, discards unsaved edits" })`Discard` : gt`Cancel`}
-          </Button>
-          <Button type="submit" size="sm" disabled={!canSave}>
-            {workflow ? gt`Save workflow` : gt`Add workflow`}
-          </Button>
-        </div>
-      </div>
+      )}
     </form>
   );
 }

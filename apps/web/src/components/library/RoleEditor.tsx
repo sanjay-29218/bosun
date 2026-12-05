@@ -5,13 +5,14 @@ import {
   type EnvironmentId,
   type LibraryPushTarget,
   type ModelSelection,
+  type ProjectId,
   type ProviderInstanceId,
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { modelDisplayName } from "@t3tools/shared/usageLimits";
 import { Link } from "@tanstack/react-router";
 import { msg, T, useGT, Var } from "gt-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { useUnsavedChangesGuard } from "../../hooks/useUnsavedChangesGuard";
@@ -35,12 +36,16 @@ import { InstructionsEditor } from "../InstructionsEditor";
 import { toastManager } from "../ui/toast";
 import { AlsoUpdateOnDialog, LibraryImportBanner, LibraryImportedOn } from "./LibraryImport";
 
-/** The composer's provider and model choices for one environment. */
-function useModelPickerData(environmentId: EnvironmentId, selection: ModelSelection | null) {
+/** The composer's provider and model choices for one environment, or one project there. */
+function useModelPickerData(
+  environmentId: EnvironmentId,
+  selection: ModelSelection | null,
+  projectId: ProjectId | null = null,
+) {
   const settings = useEnvironmentSettings(environmentId);
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  const entries = providerInstanceEntriesFor(providers, settings, null);
+  const entries = providerInstanceEntriesFor(providers, settings, projectId);
   const modelOptions = getCustomModelOptionsByInstance(
     settings,
     providers,
@@ -53,6 +58,7 @@ function useModelPickerData(environmentId: EnvironmentId, selection: ModelSelect
 /** A role's or bot's model, reasoning and speed, in the composer's picker. */
 export function RoleModelPicker({
   environmentId,
+  projectId = null,
   selection,
   disabled,
   ariaLabel,
@@ -60,6 +66,8 @@ export function RoleModelPicker({
   onChange,
 }: {
   readonly environmentId: EnvironmentId;
+  /** Offers only the providers this project has on. */
+  readonly projectId?: ProjectId | null;
   readonly selection: ModelSelection;
   readonly disabled?: boolean;
   readonly ariaLabel?: string;
@@ -68,7 +76,7 @@ export function RoleModelPicker({
   readonly onChange: (selection: ModelSelection) => void;
 }) {
   const gt = useGT();
-  const { entries, modelOptions } = useModelPickerData(environmentId, selection);
+  const { entries, modelOptions } = useModelPickerData(environmentId, selection, projectId);
   return (
     <SettingsModelPicker
       environmentId={environmentId}
@@ -342,20 +350,25 @@ export function RoleEditorForm({
 
 /**
  * A role's own fallback model, tried before the one in Settings when the role's model can't run
- * here. Unset, the row names the Settings one it falls back to.
+ * here. Unset, the row names the Settings one it falls back to. A project's editor passes its own
+ * reset and marker.
  */
-function FallbackModelRow({
+export function FallbackModelRow({
   environmentId,
+  projectId = null,
   selection,
   roleModel,
   disabled,
   onChange,
+  projectOverride,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly projectId?: ProjectId | null;
   readonly selection: ModelSelection | null;
   readonly roleModel: ModelSelection;
   readonly disabled: boolean;
   readonly onChange: (selection: ModelSelection | null) => void;
+  readonly projectOverride?: { readonly reset: ReactNode; readonly marker: ReactNode };
 }) {
   const gt = useGT();
   const { settings, providers } = useModelPickerData(environmentId, selection);
@@ -388,7 +401,9 @@ function FallbackModelRow({
       description={gt`Used when this role's model can't run here, such as when its provider is out of usage.`}
       status={status}
       resetAction={
-        selection === null ? null : (
+        projectOverride ? (
+          projectOverride.reset
+        ) : selection === null ? null : (
           <SettingResetButton
             ariaLabel={gt`Use the Settings fallback`}
             tooltip={gt`Use the Settings fallback`}
@@ -397,9 +412,11 @@ function FallbackModelRow({
           />
         )
       }
+      inheritance={projectOverride?.marker}
       control={
         <RoleModelPicker
           environmentId={environmentId}
+          projectId={projectId}
           selection={selection ?? global ?? roleModel}
           disabled={disabled}
           ariaLabel={gt`Fallback model`}

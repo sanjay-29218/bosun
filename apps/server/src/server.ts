@@ -1,5 +1,6 @@
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as LibraryImports from "./crew/LibraryImports.ts";
+import * as ProjectLibraryOverrides from "./crew/ProjectLibraryOverrides.ts";
 import * as BotReach from "./bots/BotReach.ts";
 import * as BotTransfer from "./bots/BotTransfer.ts";
 import { FeatureRuntimeLive } from "./features/runtimeLayer.ts";
@@ -993,6 +994,8 @@ const layerMakeRoutes = Layer.mergeAll(
     Layer.provide(RemoteDelegation.layer.pipe(Layer.provide(ProjectionStoreV2.layer))),
     // Workflows and roles imported from linked machines, for WebSocket, /mcp and the loop above.
     Layer.provide(LibraryImports.layer),
+    // A project's overrides on the library, for /mcp.
+    Layer.provide(ProjectLibraryOverrides.layer),
     // A bot's projects and requests on linked environments, for /mcp and RemoteDelegation.
     Layer.provide(BotReach.layer),
     // Copying or moving a bot to a linked environment, for WebSocket and /mcp.

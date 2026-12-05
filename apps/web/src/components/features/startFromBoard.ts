@@ -8,7 +8,13 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { FEATURE_DELIVERY_WORKFLOW_ID, EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import {
+  FEATURE_DELIVERY_WORKFLOW_ID,
+  EnvironmentId,
+  type ProjectId,
+  type ServerSettings,
+} from "@t3tools/contracts";
+import { projectDefaultWorkflow } from "@t3tools/shared/projectCrew";
 import { useNavigate } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -80,13 +86,23 @@ export function useBoardWorkflows(environmentIds: ReadonlyArray<EnvironmentId>) 
   return useAtomValue(boardWorkflowsAtom([...new Set(environmentIds)].sort().join("\n")));
 }
 
-/** The workflow ▶ Start uses: the last one started from this project's board, else Feature delivery. */
+/**
+ * The workflow ▶ Start uses: the project's default on its machine, else the last one started
+ * from this project's board, else Feature delivery.
+ */
 export function pickWorkflow(
   workflows: ReadonlyArray<BoardWorkflow>,
   owner: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId },
+  settings: Pick<ServerSettings, "projectSettingsOverrides"> | null | undefined,
 ): BoardWorkflow {
+  const projectDefault = settings
+    ? projectDefaultWorkflow(settings, owner.projectId, workflows)
+    : null;
+  const chosen =
+    projectDefault?.stored != null && !projectDefault.missing ? projectDefault.workflowId : null;
   const last = readFeaturesPagePreferences().workflowByProject?.[projectKey(owner)];
   return (
+    workflows.find((candidate) => candidate.id === chosen) ??
     workflows.find((candidate) => candidate.id === last) ??
     workflows.find((candidate) => candidate.id === FEATURE_DELIVERY_WORKFLOW_ID) ?? {
       id: FEATURE_DELIVERY_WORKFLOW_ID,

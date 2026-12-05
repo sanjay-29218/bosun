@@ -57,6 +57,7 @@ import {
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { threadContextsOutsideEnvironment } from "@t3tools/shared/composerContextReferences";
+import { resolveProjectDefaultWorkflowId } from "@t3tools/shared/projectCrew";
 
 import { makeTurnCommandMetadata } from "../../lib/commandMetadata";
 
@@ -229,9 +230,17 @@ export function NewTaskDraftScreen(props: {
         ? rolesEnvironment.workflows({ environmentId: selectedProject.environmentId, input: {} })
         : null,
     ).data ?? [];
+  const projectDefaultWorkflowId = selectedEnvironmentServerConfig
+    ? resolveProjectDefaultWorkflowId(
+        selectedEnvironmentServerConfig.settings,
+        selectedProject?.id,
+        featureWorkflows,
+      )
+    : FEATURE_DELIVERY_WORKFLOW_ID;
   // Workflows are environment-local, so a choice from another environment falls back.
   const featureWorkflow =
     featureWorkflows.find((workflow) => workflow.id === workflowChoice) ??
+    featureWorkflows.find((workflow) => workflow.id === projectDefaultWorkflowId) ??
     featureWorkflows.find((workflow) => workflow.id === FEATURE_DELIVERY_WORKFLOW_ID) ??
     null;
   const activeBotViewKey = useActiveBot().viewKey;

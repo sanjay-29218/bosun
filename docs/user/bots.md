@@ -250,8 +250,9 @@ sidebar's project picker and choose **Move to bot**.
 ## Workflows and roles
 
 **Settings → Workflows and roles** lists one machine's workflows, then its roles. Like Providers, it
-starts with **Applying settings on [machine]**: pick another machine there to see and edit its
-library. Old links to the Roles page open here.
+starts with **Applying settings for [All projects] on [machine]**: pick another machine there to
+see and edit its library, or a project to change how that project uses it (see [For one project](#for-one-project)).
+Old links to the Roles page open here.
 
 A workflow is how a kind of feature runs: a name, instructions for
 the feature's lead, and the crew roles the lead can hand work to. A feature's own thread is its
@@ -269,6 +270,24 @@ edit it. Roles aren't deleted: the **On** switch at the top turns one off to ret
 on. Editing a role changes the crews of features started later, not existing ones. A project's manager isn't a role; it's set up in the project (see
 [Project managers](#project-managers)).
 
+### For one project
+
+Pick a project in the sentence at the top to change how it uses this machine's library without
+changing it for other projects:
+
+- **Default workflow.** **Make default** on a workflow makes new features in that project follow
+  it. The composer and the board pick it unless you choose another. **Use Feature delivery** goes
+  back to the usual default. If the chosen workflow is deleted, the project uses Feature delivery
+  and the list says so, with **Reset**.
+- **A role's models and extra instructions.** Open a role to give it another model or fallback
+  model in this project, or **Extra instructions for [project]**, which are added after the role's
+  own instructions. A field the project changes shows **Overridden for this project**; reset it to
+  use the role's own value again.
+
+Workflows and a role's own instructions are shared by every project, so they're read-only here:
+choose **All projects** to edit them. Like edits to a role, project changes reach features started
+afterwards; running features keep their crew.
+
 ### On other machines
 
 Workflows and roles stay on the machine where you make them. To use one on another machine, open
@@ -280,7 +299,9 @@ An import is yours to edit. Its row says where it came from (**From Studio VPS**
 **Changed here** once you edit it. When the original changes, it shows **Update available**: open
 it and choose **Take update** to replace this one with the original, **Skip** to hide that update
 until a newer one, or **Keep as my own** to stop following the original. Features already running
-keep the crew and workflow text they started with.
+keep the crew and workflow text they started with. A project's changes ([For one project](#for-one-project)) stay on
+the machine where you made them: imports, Take update and Also update on never bring or replace
+them.
 
 Saving a workflow or role that other machines imported asks **Also update on**: ticked machines
 take your change within about a minute, and the rest see Update available. A machine whose copy has
@@ -300,8 +321,8 @@ Mobile has the same import screen, update banner and Also update on sheet.
 
 #### A role's fallback model
 
-A role can name a **Fallback model** under **Runs with**. When the role's own model can't run on
-the machine running the feature, for example because its provider is signed out or out of usage,
+A role can name a **Fallback model** under **Runs with**, and a project can give it another one.
+When the role's own model can't run on the machine running the feature, for example because its provider is signed out or out of usage,
 the role uses its fallback model. If that can't run either, it uses the fallback model in
 **Settings → Threads**. The thread says which model it switched to. Leave the role's fallback unset
 to use the Settings one. An imported role brings its fallback model with it.

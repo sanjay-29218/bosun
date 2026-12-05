@@ -7,15 +7,18 @@ import {
   OrchestratorMcpFailure,
   ProjectId,
   type FeatureWorkspace,
+  type ProjectLibraryOverrideChange,
   type RoleCreateInput,
   type RoleUpdateInput,
   type WorkflowCreateInput,
   type WorkflowUpdateInput,
 } from "@t3tools/contracts";
+import { crewDefaultWorkflow } from "@t3tools/shared/projectCrew";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { LibraryImports } from "../../../crew/LibraryImports.ts";
+import { ProjectLibraryOverrides } from "../../../crew/ProjectLibraryOverrides.ts";
 import { ProjectRequests } from "../../../crew/ProjectRequests.ts";
 import { FeatureService } from "../../../features/FeatureService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -131,16 +134,39 @@ const startOnLinkedEnvironment = Effect.fn("FeaturesToolkit.startOnLinkedEnviron
 
 const make = Effect.gen(function* () {
   const library = yield* LibraryImports;
+  const overrides = yield* ProjectLibraryOverrides;
   const features = yield* FeatureService;
   const threads = yield* ThreadManagementService.ThreadManagementService;
   return {
-    t3_role_list: McpToolAccess.reads(() =>
+    t3_role_list: McpToolAccess.reads((input: { readonly projectId?: string | undefined }) =>
       reading(
-        Effect.all({
-          roles: library.listRoles.pipe(Effect.map(withImportState)),
-          workflows: library.listWorkflows.pipe(Effect.map(withImportState)),
+        Effect.gen(function* () {
+          const roles = yield* library.listRoles.pipe(Effect.map(withImportState));
+          const workflows = yield* library.listWorkflows.pipe(Effect.map(withImportState));
+          if (input.projectId === undefined) return { roles, workflows };
+          const projectId = ProjectId.make(input.projectId);
+          const crew = yield* overrides.get(projectId);
+          const fallback = crewDefaultWorkflow(crew, workflows);
+          return {
+            roles,
+            workflows,
+            project: {
+              projectId,
+              defaultWorkflowId: fallback.workflowId,
+              defaultWorkflowMissing: fallback.missing,
+              roles: crew.roles ?? {},
+            },
+          };
         }),
       ),
+    ),
+    t3_library_override: McpToolAccess.writesWithCapability(
+      (input: { readonly projectId: string } & ProjectLibraryOverrideChange) =>
+        writing(
+          overrides
+            .set({ ...input, projectId: ProjectId.make(input.projectId) })
+            .pipe(Effect.map((crew) => ({ projectId: input.projectId, ...crew }))),
+        ),
     ),
     t3_role_create: McpToolAccess.writesWithCapability((input: typeof RoleCreateInput.Type) =>
       writing(library.createRole(input)),

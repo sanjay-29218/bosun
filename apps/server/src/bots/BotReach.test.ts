@@ -32,6 +32,7 @@ import { McpSchema, McpServer } from "effect/ai";
 
 import type { CreateCrewRunInput } from "../crew/CrewService.ts";
 import { LibraryImports } from "../crew/LibraryImports.ts";
+import { ProjectLibraryOverrides } from "../crew/ProjectLibraryOverrides.ts";
 import { CrewApprovals } from "../crew/CrewApprovals.ts";
 import { CrewService } from "../crew/CrewService.ts";
 import { CrewStore } from "../crew/CrewStore.ts";
@@ -319,6 +320,7 @@ const layerToolServices = Layer.mergeAll(
   Layer.mock(BotTransfer.BotTransfer)({}),
   Layer.mock(CrewStore)({}),
   Layer.mock(LibraryImports)({}),
+  Layer.mock(ProjectLibraryOverrides)({}),
   Layer.mock(ProjectRequests)({}),
   Layer.mock(IssueService.IssueService)({}),
   Layer.mock(TicketService)({}),

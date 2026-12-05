@@ -242,6 +242,140 @@ describe("feature lead and crew", () => {
     ),
   );
 
+  effectIt.effect(
+    "a project's overrides reach the features it starts after them, and only those",
+    () =>
+      withSystem(
+        Effect.gen(function* () {
+          const features = yield* FeatureService;
+          const store = yield* CrewStore;
+          const settings = yield* ServerSettingsService;
+          const haiku = { instanceId: ProviderInstanceId.make("claude"), model: "haiku" };
+          const opus = { instanceId: ProviderInstanceId.make("claude"), model: "opus" };
+          const setCrew = (crew: object) =>
+            settings.updateSettings({ projectSettingsOverrides: { [projectId]: { crew } } });
+          const builderOf = (feature: { readonly crewAssignments: Record<string, string> }) =>
+            store.getMember(feature.crewAssignments["role:builder"]!);
+          const libraryBuilder = (yield* store.getRole("role:builder"))!;
+          const create = (id: string, workflowId?: string) =>
+            features.create({
+              id,
+              projectId,
+              title: id,
+              brief: "Do it",
+              workspace: "local",
+              ...(workflowId === undefined ? {} : { workflowId }),
+            });
+
+          yield* setCrew({
+            defaultWorkflowId: EPIC_WORKFLOW_ID,
+            roles: { "role:builder": { modelSelection: haiku, extraInstructions: "Use pnpm." } },
+          });
+          expect((yield* create("follows-default")).workflowId).toBe(EPIC_WORKFLOW_ID);
+          // An explicit workflow wins, and its crew runs as the project overrides them.
+          const first = yield* create("explicit", FEATURE_DELIVERY_WORKFLOW_ID);
+          expect(first.workflowId).toBe(FEATURE_DELIVERY_WORKFLOW_ID);
+          const firstBuilder = (yield* builderOf(first))!;
+          expect(firstBuilder.modelSelection).toEqual(haiku);
+          expect(firstBuilder.instructions).toBe(`${libraryBuilder.instructions}\n\nUse pnpm.`);
+
+          // A later edit reaches the next feature; the started one keeps its crew.
+          yield* setCrew({ roles: { "role:builder": { modelSelection: opus } } });
+          const second = yield* create("after-edit", FEATURE_DELIVERY_WORKFLOW_ID);
+          expect((yield* builderOf(second))?.modelSelection).toEqual(opus);
+          expect((yield* builderOf(second))?.instructions).toBe(libraryBuilder.instructions);
+          expect((yield* builderOf(first))?.modelSelection).toEqual(haiku);
+
+          // A default whose workflow was deleted falls back to Feature delivery.
+          yield* setCrew({ defaultWorkflowId: "workflow:deleted" });
+          expect((yield* create("stale-default")).workflowId).toBe(FEATURE_DELIVERY_WORKFLOW_ID);
+
+          // Cleared, the role runs as the library has it.
+          yield* setCrew({});
+          expect((yield* builderOf(yield* create("cleared")))?.modelSelection).toEqual(
+            libraryBuilder.modelSelection,
+          );
+
+          // A linked request's own roles get this machine's overrides for the project too.
+          yield* setCrew({ roles: { "role:builder": { modelSelection: haiku } } });
+          const linked = yield* features.create({
+            id: "linked",
+            projectId,
+            title: "Linked",
+            brief: "From the other machine",
+            workspace: "local",
+            workflowSnapshot: {
+              workflow: {
+                id: "workflow:remote",
+                name: "Remote",
+                instructions: "Build.",
+                crewRoleIds: ["role:builder"],
+                revision: 1,
+              },
+              roles: [
+                { id: "role:builder", name: "Builder", instructions: "Theirs.", modelSelection },
+              ],
+            },
+          });
+          expect(linked.workflowId).toBe("workflow:remote");
+          expect((yield* builderOf(linked))?.modelSelection).toEqual(haiku);
+          expect((yield* builderOf(linked))?.instructions).toBe("Theirs.");
+        }),
+      ),
+  );
+
+  effectIt.effect(
+    "extra instructions that no longer fit after the role's own say how to fix them",
+    () =>
+      withSystem(
+        Effect.gen(function* () {
+          const features = yield* FeatureService;
+          const settings = yield* ServerSettingsService;
+          const builder = (yield* (yield* CrewStore).getRole("role:builder"))!;
+          // As if the role's own instructions grew after the project's were saved.
+          const extraInstructions = "x".repeat(16_000 - builder.instructions.length - 1);
+          yield* settings.updateSettings({
+            projectSettingsOverrides: {
+              [projectId]: { crew: { roles: { "role:builder": { extraInstructions } } } },
+            },
+          });
+          const error = yield* features
+            .create({ id: "too-long", projectId, title: "Too long", brief: "Do it" })
+            .pipe(Effect.flip);
+          expect(error.message).toBe(
+            `This project's extra instructions for ${builder.name} no longer fit: with the role's own instructions they pass 16,000 characters. Shorten or clear them in Settings → Workflows and roles with this project chosen, or with t3_library_override.`,
+          );
+          expect(yield* features.board(projectId)).toEqual([]);
+        }),
+      ),
+  );
+
+  effectIt.effect("a retry without a workflow returns the feature after the default changed", () =>
+    withSystem(
+      Effect.gen(function* () {
+        const features = yield* FeatureService;
+        const settings = yield* ServerSettingsService;
+        const setDefault = (defaultWorkflowId: string) =>
+          settings.updateSettings({
+            projectSettingsOverrides: { [projectId]: { crew: { defaultWorkflowId } } },
+          });
+        const request = { id: "retried", projectId, title: "Retried", brief: "Do it" };
+        yield* setDefault(EPIC_WORKFLOW_ID);
+        const first = yield* features.create(request);
+        expect(first.workflowId).toBe(EPIC_WORKFLOW_ID);
+
+        yield* setDefault("workflow:deleted");
+        expect((yield* features.create(request)).workflowId).toBe(EPIC_WORKFLOW_ID);
+        // Naming another workflow is still another request.
+        expect(
+          (yield* features
+            .create({ ...request, workflowId: FEATURE_DELIVERY_WORKFLOW_ID })
+            .pipe(Effect.flip)).message,
+        ).toBe("Feature ID belongs to another request");
+      }),
+    ),
+  );
+
   effectIt.effect("keeps a lead started before workflows lost their lead role", () =>
     withSystem(
       Effect.gen(function* () {
@@ -345,11 +479,12 @@ describe("feature lead and crew", () => {
           const feature = yield* features.create(input);
           expect(feature.workflowId).toBe(workflow.id);
           expect(Object.keys(feature.crewAssignments)).toEqual(["role:copywriter"]);
-          // The same feature ID on another workflow is another request.
-          const { workflowId: _workflowId, ...onDefault } = input;
-          expect((yield* Effect.flip(features.create(onDefault))).message).toBe(
-            "Feature ID belongs to another request",
-          );
+          // The same feature ID naming another workflow is another request.
+          expect(
+            (yield* Effect.flip(
+              features.create({ ...input, workflowId: FEATURE_DELIVERY_WORKFLOW_ID }),
+            )).message,
+          ).toBe("Feature ID belongs to another request");
 
           const { leadThreadId } = yield* features.start(input.id, projectId);
           expect((yield* engine.getThreadShell(leadThreadId))?.title).toBe("Launch week");

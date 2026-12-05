@@ -11,7 +11,8 @@ runs features, and the app opens on whichever view you used last.
 On the board, **New → New feature** opens a feature draft in a new worktree; your first message
 becomes the brief. **Start feature** on a todo does the same with the todo already written in, and
 the feature links to it. The composer's **Workflow** picker chooses how the feature runs, and
-starts on **Feature delivery**. Sending the brief starts the feature and opens its lead's thread:
+starts on the project's default workflow: **Feature delivery** unless the project
+[picked another](./bots.md#for-one-project). Sending the brief starts the feature and opens its lead's thread:
 the workflow's lead, which has the workflow's instructions, the brief and the names of its crew as
 its first message. The first
 time the board opens, **Start a feature** adds the starter roles first.
@@ -56,7 +57,8 @@ text they started with. **Feature delivery** has a Planner, Designer, Builder, Q
 Reviewer; you can edit it but not delete it. Crew roles that are turned off are skipped. The lead
 hands a crew member a task, such as a plan for the Planner, and
 the member's thread shows under the lead in the thread's **Crew** tab, named by the member. Each
-member runs with its role's instructions and model, in the feature's worktree, and its result
+member runs with its role's instructions and model, plus any the project
+[changed for itself](./bots.md#for-one-project), in the feature's worktree, and its result
 comes back to the lead. The lead does small steps itself and skips what the work doesn't need.
 
 When a step needs your approval, such as a plan or a design, the crew member who did it asks you

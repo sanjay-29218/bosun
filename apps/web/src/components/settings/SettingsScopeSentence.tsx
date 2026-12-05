@@ -62,8 +62,11 @@ export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 /** Pages that edit one machine's own records and have no project axis. */
-export const MACHINE_ONLY_PATHS: ReadonlySet<string> = new Set([
-  "/settings/bots",
+export const MACHINE_ONLY_PATHS: ReadonlySet<string> = new Set(["/settings/bots"]);
+
+/** Pages that edit one machine's own records and say themselves when it's disconnected. */
+export const MACHINE_RECORD_PATHS: ReadonlySet<string> = new Set([
+  ...MACHINE_ONLY_PATHS,
   "/settings/workflows",
 ]);
 
@@ -95,7 +98,7 @@ export function SettingsScopeSentence() {
   const onEnvironment = scope.search.machine || scope.scope.kind === "checkout";
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
-      {MACHINE_ONLY_PATHS.has(pathname) ? (
+      {scope.machineOnly ? (
         <T context="settings scope sentence; the variable is a menu of machines">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings on</span>

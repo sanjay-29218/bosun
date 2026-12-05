@@ -107,6 +107,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   workflows: Schema.optionalKey(Schema.Boolean),
   /** Serves `library.importable`/`import`/`detach`: imports from linked machines replace copies. */
   libraryImports: Schema.optionalKey(Schema.Boolean),
+  /** Applies `projectSettingsOverrides[*].crew` when features start; clients show the project axis. */
+  projectLibraryOverrides: Schema.optionalKey(Schema.Boolean),
   pullRequestChecks: Schema.optionalKey(Schema.Boolean),
   issues: Schema.optionalKey(Schema.Boolean),
   /** Side chats: hidden `lineage.sideChat` forks. Older servers ignore the fork flag. */

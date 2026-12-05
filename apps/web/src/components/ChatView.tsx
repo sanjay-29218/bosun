@@ -1410,7 +1410,8 @@ export default function ChatView(props: ChatViewProps) {
   );
   const canStartFeature = runsFeatures && draftProjectId !== null;
   const startsFeature = canStartFeature && featureDraftMarked;
-  const draftWorkflowId = useDraftWorkflow(environmentId, draftId, startsFeature).workflow?.id;
+  const draftWorkflowId = useDraftWorkflow(environmentId, draftId, startsFeature, draftProjectId)
+    .workflow?.id;
   const createFeature = useAtomCommand(featuresEnvironment.create);
   const startFeature = useAtomCommand(featuresEnvironment.start);
   // The feature a draft created, kept until it starts, so retrying a failed start (or a
@@ -4187,6 +4188,7 @@ export default function ChatView(props: ChatViewProps) {
                               <ChatComposer
                                 startsFeature={startsFeature}
                                 canStartFeature={canStartFeature}
+                                featureProjectId={draftProjectId}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
