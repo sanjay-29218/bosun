@@ -9556,6 +9556,16 @@
   "c190142bc3ddfe92": "Ausweichmodell",
   "64b2ec28389981ef": ["Zusätzliche Anweisungen für ", ["project"]],
   "f97ff3dbfa26dd38": "Wird nach den Anweisungen der Rolle angefügt, nur in diesem Projekt",
+  "fdfca1eaa04a3914": [
+    "Die eigenen Anweisungen der Rolle sind gewachsen. Kürze diese auf ",
+    ["limit"],
+    " Zeichen, um zu speichern."
+  ],
+  "2d897e2daab1c2ff": [
+    "Bis zu ",
+    ["limit"],
+    " Zeichen, da die eigenen Anweisungen der Rolle den Rest belegen."
+  ],
   "d5b267d73fb81345": ["Für ", ["project"], " speichern"],
   "0bd667c01987def9": "Neue Rolle",
   "921e20943d567c76": "Rollenname",

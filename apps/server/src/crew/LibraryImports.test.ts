@@ -434,6 +434,21 @@ describe("LibraryImports", () => {
       expect(
         yield* refused({ projectId: ProjectId.make("project:missing"), defaultWorkflowId: null }),
       ).toBe("Project not found: project:missing");
+      // The role's own instructions and the extra ones must fit one member's 16,000 together.
+      const planner = (yield* laptop.store.getRole(PLANNER_ROLE_ID))!;
+      const room = 16_000 - planner.instructions.length - 2;
+      expect(
+        yield* refused({
+          projectId,
+          roles: { [PLANNER_ROLE_ID]: { extraInstructions: "x".repeat(room + 1) } },
+        }),
+      ).toBe(
+        `Extra instructions for ${planner.name} can be at most ${room.toLocaleString("en-US")} characters (got ${(room + 1).toLocaleString("en-US")}): with the role's own instructions they must fit 16,000.`,
+      );
+      yield* laptop.overrides.set({
+        projectId,
+        roles: { [PLANNER_ROLE_ID]: { extraInstructions: "x".repeat(room) } },
+      });
 
       yield* laptop.overrides.set({
         projectId,

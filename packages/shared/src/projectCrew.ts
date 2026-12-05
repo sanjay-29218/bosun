@@ -49,6 +49,27 @@ export function resolveProjectRole<Role extends CrewRoleFields>(
   };
 }
 
+/** A crew member's instructions cap; a role's own and a project's extra must fit it together. */
+export const MEMBER_INSTRUCTIONS_LIMIT = 16_000;
+
+/** Characters a project's extra instructions may use after the role's own and the blank line. */
+export function extraInstructionsRoom(roleInstructions: string): number {
+  return Math.max(0, MEMBER_INSTRUCTIONS_LIMIT - roleInstructions.trim().length - 2);
+}
+
+/**
+ * Why the project's extra instructions no longer fit after the role's own grew, or null when they
+ * fit. Members can't hold more, so the crew can't be made until someone shortens one.
+ */
+export function projectRoleInstructionsProblem(
+  role: { readonly name: string; readonly instructions: string },
+  override: ProjectRoleOverride | undefined,
+): string | null {
+  const extra = override?.extraInstructions?.trim() ?? "";
+  if (extra === "" || extra.length <= extraInstructionsRoom(role.instructions)) return null;
+  return `This project's extra instructions for ${role.name} no longer fit: with the role's own instructions they pass ${MEMBER_INSTRUCTIONS_LIMIT.toLocaleString("en-US")} characters. Shorten or clear them in Settings → Workflows & roles with this project chosen, or with t3_library_override.`;
+}
+
 export function hasProjectRoleOverride(override: ProjectRoleOverride | undefined): boolean {
   return (
     override !== undefined &&

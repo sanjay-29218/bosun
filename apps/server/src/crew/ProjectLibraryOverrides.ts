@@ -4,7 +4,12 @@ import type {
   ProjectLibraryOverrideChange,
   ServerSettingsError,
 } from "@t3tools/contracts";
-import { applyProjectCrewChange, projectCrewOverrides } from "@t3tools/shared/projectCrew";
+import {
+  applyProjectCrewChange,
+  extraInstructionsRoom,
+  MEMBER_INSTRUCTIONS_LIMIT,
+  projectCrewOverrides,
+} from "@t3tools/shared/projectCrew";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -79,12 +84,17 @@ const make = Effect.gen(function* () {
     for (const [roleId, roleChange] of Object.entries(change.roles ?? {})) {
       // Clearing needs no role, so a stale entry can always be removed.
       if (roleChange === null) continue;
-      if (!(yield* store.getRole(roleId))) {
+      const role = yield* store.getRole(roleId);
+      if (!role) {
         return yield* Effect.fail(new CrewValidationError(`Role not found: ${roleId}`));
       }
-      if ((roleChange.extraInstructions?.length ?? 0) > 16_000) {
+      const extra = roleChange.extraInstructions?.trim() ?? "";
+      const room = extraInstructionsRoom(role.instructions);
+      if (extra.length > room) {
         return yield* Effect.fail(
-          new CrewValidationError("Extra instructions are limited to 16,000 characters"),
+          new CrewValidationError(
+            `Extra instructions for ${role.name} can be at most ${room.toLocaleString("en-US")} characters (got ${extra.length.toLocaleString("en-US")}): with the role's own instructions they must fit ${MEMBER_INSTRUCTIONS_LIMIT.toLocaleString("en-US")}.`,
+          ),
         );
       }
     }

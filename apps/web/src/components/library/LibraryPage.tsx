@@ -221,7 +221,8 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
       <CrewSettingsFrame back={back} title={role.name} actions={null}>
         {notice}
         <ProjectRoleEditorForm
-          key={`${library.environmentId}:${project.ids.join(",")}:${role.id}:${formRevision}`}
+          // Re-seeded when the role or its override changes elsewhere, so Save can't overwrite them.
+          key={`${library.environmentId}:${project.ids.join(",")}:${role.id}:${role.revision}:${formRevision}:${JSON.stringify(project.crew?.roles?.[role.id] ?? null)}`}
           environmentId={library.environmentId}
           machineLabel={machineLabel}
           role={role}

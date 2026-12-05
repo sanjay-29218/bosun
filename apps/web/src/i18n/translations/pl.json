@@ -14224,6 +14224,16 @@
   "0e41d5b23fff4d46": "Instrukcje",
   "854d6ec6b52a71fa": "Wspólne dla wszystkich projektów. Wybierz Wszystkie projekty, aby edytować.",
   "64b2ec28389981ef": ["Dodatkowe instrukcje dla ", ["project"]],
+  "fdfca1eaa04a3914": [
+    "Własne instrukcje roli się wydłużyły. Skróć te do ",
+    ["limit"],
+    " znaków, aby zapisać."
+  ],
+  "2d897e2daab1c2ff": [
+    "Do ",
+    ["limit"],
+    " znaków, ponieważ resztę zajmują własne instrukcje roli."
+  ],
   "baae238d32303934": "Nie ustawiono",
   "f97ff3dbfa26dd38": "Dodawane po instrukcjach roli, tylko w tym projekcie",
   "5ddfda98f59d25a8": "Runs with",

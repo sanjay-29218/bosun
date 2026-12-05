@@ -13156,6 +13156,16 @@
   "0e41d5b23fff4d46": "Instrucciones",
   "854d6ec6b52a71fa": "Compartido por todos los proyectos. Elige Todos los proyectos para editar.",
   "64b2ec28389981ef": ["Instrucciones adicionales para ", ["project"]],
+  "fdfca1eaa04a3914": [
+    "Las instrucciones propias del rol crecieron. Acórtalas a ",
+    ["limit"],
+    " caracteres para guardar."
+  ],
+  "2d897e2daab1c2ff": [
+    "Hasta ",
+    ["limit"],
+    " caracteres, ya que las instrucciones propias del rol usan el resto."
+  ],
   "baae238d32303934": "Sin definir",
   "f97ff3dbfa26dd38": "Se añade después de las instrucciones del rol, solo en este proyecto",
   "5ddfda98f59d25a8": "Se ejecuta con",

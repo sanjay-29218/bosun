@@ -250,8 +250,8 @@ sidebar's project picker and choose **Move to bot**.
 ## Workflows and roles
 
 **Settings → Workflows and roles** lists one machine's workflows, then its roles. Like Providers, it
-starts with **Applying settings on [machine]**: pick another machine there to see and edit its
-library, or a project to change how that project uses it (see [For one project](#for-one-project)).
+starts with **Applying settings for [All projects] on [machine]**: pick another machine there to
+see and edit its library, or a project to change how that project uses it (see [For one project](#for-one-project)).
 Old links to the Roles page open here.
 
 A workflow is how a kind of feature runs: a name, instructions for

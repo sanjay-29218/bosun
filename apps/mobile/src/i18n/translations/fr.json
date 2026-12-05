@@ -9580,6 +9580,16 @@
   "c190142bc3ddfe92": "Modèle de secours",
   "64b2ec28389981ef": ["Instructions supplémentaires pour ", ["project"]],
   "f97ff3dbfa26dd38": "Ajoutées après les instructions du rôle, uniquement dans ce projet",
+  "fdfca1eaa04a3914": [
+    "Les instructions propres au rôle ont grandi. Raccourcissez celles-ci à ",
+    ["limit"],
+    " caractères pour enregistrer."
+  ],
+  "2d897e2daab1c2ff": [
+    "Jusqu’à ",
+    ["limit"],
+    " caractères, car les instructions propres au rôle utilisent le reste."
+  ],
   "d5b267d73fb81345": ["Enregistrer pour ", ["project"]],
   "0bd667c01987def9": "Nouveau rôle",
   "921e20943d567c76": "Nom du rôle",

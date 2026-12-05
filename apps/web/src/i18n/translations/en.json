@@ -12955,6 +12955,16 @@
   "0e41d5b23fff4d46": "Instructions",
   "854d6ec6b52a71fa": "Shared by all projects. Choose All projects to edit.",
   "64b2ec28389981ef": ["Extra instructions for ", ["project"]],
+  "fdfca1eaa04a3914": [
+    "The role's own instructions grew. Shorten these to ",
+    ["limit"],
+    " characters to save."
+  ],
+  "2d897e2daab1c2ff": [
+    "Up to ",
+    ["limit"],
+    " characters, since the role's own instructions use the rest."
+  ],
   "baae238d32303934": "Not set",
   "f97ff3dbfa26dd38": "Added after the role's instructions, only in this project",
   "5ddfda98f59d25a8": "Runs with",

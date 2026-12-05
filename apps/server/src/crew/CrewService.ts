@@ -21,7 +21,11 @@ import {
   type ModelSelection,
   type RuntimeMode,
 } from "@t3tools/contracts";
-import { projectRoleOverride, resolveProjectRole } from "@t3tools/shared/projectCrew";
+import {
+  projectRoleInstructionsProblem,
+  projectRoleOverride,
+  resolveProjectRole,
+} from "@t3tools/shared/projectCrew";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -1552,10 +1556,11 @@ export const CrewServiceLive = Layer.effect(
               Effect.mapError((error) => new CrewValidationError(error.message)),
             )
           : null;
-        const role =
-          settings === null
-            ? libraryRole
-            : resolveProjectRole(libraryRole, projectRoleOverride(settings, projectId, roleId));
+        const override =
+          settings === null ? undefined : projectRoleOverride(settings, projectId, roleId);
+        const problem = projectRoleInstructionsProblem(libraryRole, override);
+        if (problem !== null) return yield* Effect.fail(new CrewValidationError(problem));
+        const role = resolveProjectRole(libraryRole, override);
         return yield* createMember({
           id,
           projectId,

@@ -456,6 +456,26 @@ describe("LibraryPage", () => {
       expect(state.updateRole).not.toHaveBeenCalled();
     });
 
+    it("shows a role's override saved elsewhere instead of overwriting it", async () => {
+      setup([reviewer]);
+      scopeTo({ roles: { [reviewer.id]: { extraInstructions: "Use pnpm" } } });
+      await using screen = await render(<LibraryPage search={{ roleId: reviewer.id }} />);
+      const extra = page.getByRole("textbox", { name: "Extra instructions for neattake" });
+      await expect.element(extra).toHaveTextContent("Use pnpm");
+      const room = (16_000 - reviewer.instructions.length - 2).toLocaleString();
+      await expect
+        .element(
+          page.getByText(
+            `Up to ${room} characters, since the role's own instructions use the rest.`,
+          ),
+        )
+        .toBeVisible();
+
+      scopeTo({ roles: { [reviewer.id]: { extraInstructions: "Use bun" } } });
+      await screen.rerender(<LibraryPage search={{ roleId: reviewer.id }} />);
+      await expect.element(extra).toHaveTextContent("Use bun");
+    });
+
     it("marks an overridden role in the list and hides its on switch", async () => {
       setup([reviewer]);
       scopeTo({ roles: { [reviewer.id]: { extraInstructions: "Use pnpm" } } });

@@ -8,6 +8,7 @@ import {
   type ModelSelection,
   type ProjectId,
 } from "@t3tools/contracts";
+import { extraInstructionsRoom } from "@t3tools/shared/projectCrew";
 import { T, useGT, Var } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -99,6 +100,9 @@ function ProjectRoleEditor(props: {
     !sameModel(fallbackOverride, saved?.fallbackModelSelection ?? null) ||
     extra.trim() !== (saved?.extraInstructions ?? "");
   const disabled = saving || !project.canWrite;
+  // Members hold 16,000 characters, so the extra ones get what the role's own leave.
+  const room = extraInstructionsRoom(role.instructions);
+  const tooLong = extra.trim().length > room;
 
   return (
     <View className="gap-2 rounded-xl border border-border-subtle p-3">
@@ -160,16 +164,23 @@ function ProjectRoleEditor(props: {
         placeholder={gt`Added after the role's instructions, only in this project`}
         value={extra}
         onChangeText={setExtra}
-        maxLength={16000}
+        maxLength={Math.max(room, extra.length)}
         multiline
         textAlignVertical="top"
         className="min-h-20"
         editable={!disabled}
       />
+      <Text
+        className={tooLong ? "text-xs text-danger-foreground" : "text-xs text-foreground-muted"}
+      >
+        {tooLong
+          ? gt`The role's own instructions grew. Shorten these to ${{ limit: room.toLocaleString() }} characters to save.`
+          : gt`Up to ${{ limit: room.toLocaleString() }} characters, since the role's own instructions use the rest.`}
+      </Text>
       {extra.trim() ? <OverriddenNote disabled={disabled} onReset={() => setExtra("")} /> : null}
       <Action
         label={gt`Save for ${{ project: project.name }}`}
-        disabled={!edited || disabled}
+        disabled={!edited || disabled || tooLong}
         onPress={() => {
           setSaving(true);
           void project

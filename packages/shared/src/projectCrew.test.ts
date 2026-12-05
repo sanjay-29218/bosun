@@ -9,7 +9,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyProjectCrewChange,
+  extraInstructionsRoom,
   projectDefaultWorkflow,
+  projectRoleInstructionsProblem,
   resolveProjectDefaultWorkflowId,
   resolveProjectRole,
 } from "./projectCrew.ts";
@@ -115,5 +117,18 @@ describe("applyProjectCrewChange", () => {
     expect(
       applyProjectCrewChange(set, { defaultWorkflowId: null, roles: { "role:builder": null } }),
     ).toBeUndefined();
+  });
+});
+
+describe("extra instructions room", () => {
+  it("leaves what the role's own instructions and the blank line between don't use", () => {
+    expect(extraInstructionsRoom("  Build it.  ")).toBe(16_000 - "Build it.".length - 2);
+    expect(extraInstructionsRoom("x".repeat(16_000))).toBe(0);
+    const role = { name: "Builder", instructions: "x".repeat(15_990) };
+    expect(projectRoleInstructionsProblem(role, { extraInstructions: "y".repeat(8) })).toBeNull();
+    expect(projectRoleInstructionsProblem(role, { modelSelection: opus })).toBeNull();
+    expect(projectRoleInstructionsProblem(role, { extraInstructions: "y".repeat(9) })).toMatch(
+      /^This project's extra instructions for Builder no longer fit/,
+    );
   });
 });

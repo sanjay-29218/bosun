@@ -21,6 +21,7 @@ import {
 } from "@t3tools/contracts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
 import {
+  projectRoleInstructionsProblem,
   projectRoleOverride,
   resolveProjectDefaultWorkflowId,
   resolveProjectRole,
@@ -814,9 +815,13 @@ export const FeatureServiceLive = Layer.effect(
       // This machine's overrides for the project apply by role id, snapshot roles included.
       // Members copy the result, so later override edits reach only features started after.
       const settings = yield* readSettings;
-      const roles = libraryRoles.map((role) =>
-        resolveProjectRole(role, projectRoleOverride(settings, projectId, role.id)),
-      );
+      const roles: Array<(typeof libraryRoles)[number]> = [];
+      for (const role of libraryRoles) {
+        const override = projectRoleOverride(settings, projectId, role.id);
+        const problem = projectRoleInstructionsProblem(role, override);
+        if (problem !== null) return yield* Effect.fail(new FeatureValidationError(problem));
+        roles.push(resolveProjectRole(role, override));
+      }
       const bindings = new Map<string, string>();
       for (const role of roles) {
         const id = featureMemberId(featureId, role.id);
@@ -879,7 +884,8 @@ export const FeatureServiceLive = Layer.effect(
             existing.projectId === input.projectId &&
             existing.parentFeatureId === input.parentFeatureId &&
             (row?.baseBranch ?? null) === (input.baseBranch?.trim() || null) &&
-            existing.workflowId === workflowId &&
+            // Omitted, the default may have changed since the first try; the feature keeps its own.
+            (input.workflowId === undefined || existing.workflowId === workflowId) &&
             (input.autoTitle || existing.title === input.title) &&
             existing.brief === input.brief &&
             (row?.requestHash === requestHash ||

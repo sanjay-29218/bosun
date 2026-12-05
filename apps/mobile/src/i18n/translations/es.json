@@ -9539,6 +9539,16 @@
   "c190142bc3ddfe92": "Modelo de respaldo",
   "64b2ec28389981ef": ["Instrucciones adicionales para ", ["project"]],
   "f97ff3dbfa26dd38": "Se añade después de las instrucciones del rol, solo en este proyecto",
+  "fdfca1eaa04a3914": [
+    "Las instrucciones propias del rol crecieron. Acórtalas a ",
+    ["limit"],
+    " caracteres para guardar."
+  ],
+  "2d897e2daab1c2ff": [
+    "Hasta ",
+    ["limit"],
+    " caracteres, ya que las instrucciones propias del rol usan el resto."
+  ],
   "d5b267d73fb81345": ["Guardar para ", ["project"]],
   "0bd667c01987def9": "Nuevo rol",
   "921e20943d567c76": "Nombre del rol",

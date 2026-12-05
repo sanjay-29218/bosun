@@ -13106,6 +13106,16 @@
   "0e41d5b23fff4d46": "Instruktioner",
   "854d6ec6b52a71fa": "Delas av alla projekt. Välj Alla projekt för att redigera.",
   "64b2ec28389981ef": ["Extra instruktioner för ", ["project"]],
+  "fdfca1eaa04a3914": [
+    "Rollens egna instruktioner har vuxit. Korta ner dessa till ",
+    ["limit"],
+    " tecken för att spara."
+  ],
+  "2d897e2daab1c2ff": [
+    "Upp till ",
+    ["limit"],
+    " tecken, eftersom rollens egna instruktioner använder resten."
+  ],
   "baae238d32303934": "Inte angiven",
   "f97ff3dbfa26dd38": "Läggs till efter rollens instruktioner, bara i det här projektet",
   "5ddfda98f59d25a8": "Körs med",

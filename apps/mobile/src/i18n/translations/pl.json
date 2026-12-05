@@ -10504,6 +10504,16 @@
   "c190142bc3ddfe92": "Fallback model",
   "64b2ec28389981ef": ["Dodatkowe instrukcje dla ", ["project"]],
   "f97ff3dbfa26dd38": "Dodawane po instrukcjach roli, tylko w tym projekcie",
+  "fdfca1eaa04a3914": [
+    "Własne instrukcje roli się wydłużyły. Skróć te do ",
+    ["limit"],
+    " znaków, aby zapisać."
+  ],
+  "2d897e2daab1c2ff": [
+    "Do ",
+    ["limit"],
+    " znaków, ponieważ resztę zajmują własne instrukcje roli."
+  ],
   "d5b267d73fb81345": ["Zapisz dla ", ["project"]],
   "0bd667c01987def9": "New role",
   "921e20943d567c76": "Role name",

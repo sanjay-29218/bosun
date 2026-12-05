@@ -123,7 +123,7 @@ const ImportLibrary = Tool.make("t3_library_import", {
 const SetLibraryOverride = Tool.make("t3_library_override", {
   ...shared,
   description:
-    "Set one project's overrides on this environment's Library, leaving other projects alone: defaultWorkflowId (what its features follow when none is chosen), and per role id modelSelection, fallbackModelSelection, extraInstructions (added after the role's). null clears one back to the Library's. Never synced to linked environments; started features keep their crew.",
+    "Set one project's overrides on this environment's Library, leaving other projects alone: defaultWorkflowId (what its features follow when none is chosen), and per role id modelSelection, fallbackModelSelection, extraInstructions (added after the role's; both fit 16,000 characters). null clears one back to the Library's. Only that projectId, not other checkouts of the same repository. Never synced to linked environments; started features keep their crew.",
   parameters: Schema.Struct({ projectId: Schema.String, ...ProjectLibraryOverrideChange.fields }),
   success: Schema.Struct({ projectId: Schema.String, ...ProjectCrewOverrides.fields }),
 }).annotate(Tool.Destructive, false);

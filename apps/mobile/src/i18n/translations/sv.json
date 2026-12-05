@@ -9457,6 +9457,16 @@
   "c190142bc3ddfe92": "Reservmodell",
   "64b2ec28389981ef": ["Extra instruktioner för ", ["project"]],
   "f97ff3dbfa26dd38": "Läggs till efter rollens instruktioner, bara i det här projektet",
+  "fdfca1eaa04a3914": [
+    "Rollens egna instruktioner har vuxit. Korta ner dessa till ",
+    ["limit"],
+    " tecken för att spara."
+  ],
+  "2d897e2daab1c2ff": [
+    "Upp till ",
+    ["limit"],
+    " tecken, eftersom rollens egna instruktioner använder resten."
+  ],
   "d5b267d73fb81345": ["Spara för ", ["project"]],
   "0bd667c01987def9": "Ny roll",
   "921e20943d567c76": "Rollnamn",
