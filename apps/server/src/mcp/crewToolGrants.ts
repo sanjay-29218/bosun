@@ -105,6 +105,7 @@ export const CrewGatedToolkits = {
     t3_feature_workflow_create: "thread",
     t3_feature_workflow_update: "thread",
     t3_library_import: "thread",
+    t3_library_override: "thread",
     t3_feature_start: "thread",
     t3_feature_finish: "thread",
     t3_feature_list: "thread",

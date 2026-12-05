@@ -585,7 +585,7 @@ it.effect.each([
   { policy: "its off", worktreeCleanup: { mode: "off" } as const },
   { policy: "its legacy", worktreeCleanup: null },
 ])(
-  "clears a deleted project's settings overrides, keeping $policy worktree cleanup policy, so a machine-disabled instance cannot stay alive",
+  "clears a deleted project's settings overrides, keeping $policy worktree cleanup policy, so a machine-disabled instance cannot stay alive and its crew overrides go",
   ({ worktreeCleanup }) =>
     Effect.gen(function* () {
       const projectId = ProjectId.make("project:overrides-cleanup");
@@ -599,6 +599,7 @@ it.effect.each([
           projectSettingsOverrides: {
             [projectId]: {
               providerInstances: { [instanceId]: { enabled: true } },
+              crew: { defaultWorkflowId: "workflow:epic" },
               defaultAutoPull: true,
               ...(worktreeCleanup === undefined ? {} : { worktreeCleanup }),
             },
@@ -614,7 +615,7 @@ it.effect.each([
         if (worktreeCleanup === undefined) {
           assert.isUndefined(entry);
         } else {
-          assert.deepStrictEqual(entry, { worktreeCleanup, providerInstances: {} });
+          assert.deepStrictEqual(entry, { worktreeCleanup, providerInstances: {}, crew: {} });
         }
 
         const liveProjectId = ProjectId.make("project:still-live");
@@ -625,6 +626,7 @@ it.effect.each([
           projectSettingsOverrides: {
             [projectId]: {
               providerInstances: { [instanceId]: { enabled: true } },
+              crew: { defaultWorkflowId: "workflow:epic" },
               defaultAutoPull: true,
               ...(worktreeCleanup === undefined ? {} : { worktreeCleanup }),
             },
@@ -637,7 +639,7 @@ it.effect.each([
           [liveProjectId]: { defaultAutoPull: true },
           ...(worktreeCleanup === undefined
             ? {}
-            : { [projectId]: { worktreeCleanup, providerInstances: {} } }),
+            : { [projectId]: { worktreeCleanup, providerInstances: {}, crew: {} } }),
         });
       }).pipe(Effect.provide(layerServices));
     }).pipe(Effect.provide(layerDatabase)),

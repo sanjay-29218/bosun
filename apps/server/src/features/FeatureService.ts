@@ -20,6 +20,11 @@ import {
   type WorkflowSnapshot,
 } from "@t3tools/contracts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
+import {
+  projectRoleOverride,
+  resolveProjectDefaultWorkflowId,
+  resolveProjectRole,
+} from "@t3tools/shared/projectCrew";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -558,6 +563,10 @@ export const FeatureServiceLive = Layer.effect(
     >();
     const scope = yield* Effect.scope;
     const projects = yield* ProjectStore.ProjectStoreV2;
+    const serverSettings = yield* ServerSettings.ServerSettingsService;
+    const readSettings = serverSettings.getSettings.pipe(
+      Effect.mapError((error) => new FeatureValidationError(error.message)),
+    );
     const sourceControl = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
     const queryError = toPersistenceSqlError("FeatureService.query");
     // Clients re-read the board when a feature's own record changes; thread changes they see.
@@ -647,10 +656,21 @@ export const FeatureServiceLive = Layer.effect(
       const known = workflows.map((workflow) => `${workflow.id} (${workflow.name})`).join(", ");
       return yield* Effect.fail(
         new FeatureValidationError(
-          `Workflow not found: ${workflowId}. Use one of: ${known}, or leave workflowId out for Feature delivery.`,
+          `Workflow not found: ${workflowId}. Use one of: ${known}, or leave workflowId out for the project's default workflow.`,
         ),
       );
     });
+
+    /** The workflow a feature in the project follows when none is chosen. */
+    const projectDefaultWorkflowId = Effect.fn("FeatureService.projectDefaultWorkflowId")(
+      function* (projectId: ProjectId) {
+        return resolveProjectDefaultWorkflowId(
+          yield* readSettings,
+          projectId,
+          yield* crew.listWorkflows(),
+        );
+      },
+    );
 
     /** The workflow a feature keeps as its own copy, sent by a linked environment's bot. */
     const featureSnapshot = (featureId: string) =>
@@ -782,7 +802,7 @@ export const FeatureServiceLive = Layer.effect(
       snapshot: WorkflowSnapshot | undefined,
     ) {
       // A snapshot's roles stand in for the library's, including ones this environment lacks.
-      const roles =
+      const libraryRoles =
         snapshot === undefined
           ? (yield* Effect.forEach(workflow.crewRoleIds, (id) => crewStore.getRole(id)))
               .filter(Predicate.isNotNull)
@@ -791,6 +811,12 @@ export const FeatureServiceLive = Layer.effect(
               const role = snapshot.roles.find((candidate) => candidate.id === id);
               return role ? [role] : [];
             });
+      // This machine's overrides for the project apply by role id, snapshot roles included.
+      // Members copy the result, so later override edits reach only features started after.
+      const settings = yield* readSettings;
+      const roles = libraryRoles.map((role) =>
+        resolveProjectRole(role, projectRoleOverride(settings, projectId, role.id)),
+      );
       const bindings = new Map<string, string>();
       for (const role of roles) {
         const id = featureMemberId(featureId, role.id);
@@ -827,6 +853,8 @@ export const FeatureServiceLive = Layer.effect(
         if (!(yield* runtime.projectExists(input.projectId))) {
           return yield* Effect.fail(new FeatureValidationError("Project does not exist"));
         }
+        // An explicit workflow wins over the project's default.
+        const workflowId = input.workflowId ?? (yield* projectDefaultWorkflowId(input.projectId));
         const requestHash = NodeCrypto.createHash("sha256")
           .update(
             encodeOpeningMessage({
@@ -851,7 +879,7 @@ export const FeatureServiceLive = Layer.effect(
             existing.projectId === input.projectId &&
             existing.parentFeatureId === input.parentFeatureId &&
             (row?.baseBranch ?? null) === (input.baseBranch?.trim() || null) &&
-            existing.workflowId === (input.workflowId ?? FEATURE_DELIVERY_WORKFLOW_ID) &&
+            existing.workflowId === workflowId &&
             (input.autoTitle || existing.title === input.title) &&
             existing.brief === input.brief &&
             (row?.requestHash === requestHash ||
@@ -870,9 +898,7 @@ export const FeatureServiceLive = Layer.effect(
           }
           return earlier;
         }
-        const workflow =
-          input.workflowSnapshot?.workflow ??
-          (yield* requireWorkflow(input.workflowId ?? FEATURE_DELIVERY_WORKFLOW_ID));
+        const workflow = input.workflowSnapshot?.workflow ?? (yield* requireWorkflow(workflowId));
         if (input.parentFeatureId !== undefined && (yield* get(input.parentFeatureId)) === null) {
           return yield* Effect.fail(new FeatureValidationError("Parent feature not found"));
         }

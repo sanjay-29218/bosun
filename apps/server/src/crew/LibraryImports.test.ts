@@ -9,6 +9,7 @@ import { it } from "@effect/vitest";
 import {
   EnvironmentId,
   libraryImportState,
+  ProjectId,
   OrchestratorMcpFailure,
   type PeerLink,
   PLANNER_ROLE_ID,
@@ -26,6 +27,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { describe, expect } from "vite-plus/test";
 
 import { ServerConfig } from "../config.ts";
+import { ServerSettingsService } from "../serverSettings.ts";
 import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import type { McpInvocationScope } from "../mcp/McpInvocationContext.ts";
 import type { LibrarySyncInput } from "../mcp/toolkits/bots/linkTools.ts";
@@ -34,10 +36,11 @@ import * as PeerLinks from "../peer/PeerLinks.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import { CrewChanges } from "./CrewChanges.ts";
-import { CrewTestOrchestration } from "./CrewRuntime.testkit.ts";
+import { CrewTestOrchestration, seedCrewProject } from "./CrewRuntime.testkit.ts";
 import { CrewService } from "./CrewService.ts";
 import { CrewStore } from "./CrewStore.ts";
 import { LibraryImports, layer as LibraryImportsLayer } from "./LibraryImports.ts";
+import * as ProjectLibraryOverrides from "./ProjectLibraryOverrides.ts";
 import { CrewRuntimeLive } from "./runtimeLayer.ts";
 
 const modelSelection = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" };
@@ -169,7 +172,7 @@ const machine = (environmentId: EnvironmentId, label: string, network: Network) 
     );
     const context = yield* Layer.build(
       Layer.fresh(
-        LibraryImportsLayer.pipe(
+        Layer.merge(LibraryImportsLayer, ProjectLibraryOverrides.layer).pipe(
           Layer.provideMerge(crewLayer),
           Layer.provide(fakeForwarding(network)),
           Layer.provide(fakeLinks(network, environmentId)),
@@ -180,7 +183,17 @@ const machine = (environmentId: EnvironmentId, label: string, network: Network) 
     yield* crew.ensureDefaults(modelSelection);
     const library = Context.get(context, LibraryImports);
     network.receivers.set(environmentId, library);
-    return { crew, store: Context.get(context, CrewStore), library };
+    return {
+      crew,
+      store: Context.get(context, CrewStore),
+      library,
+      overrides: Context.get(context, ProjectLibraryOverrides.ProjectLibraryOverrides),
+      settings: Context.get(context, ServerSettingsService),
+      seedProject: (projectId: ProjectId) =>
+        seedCrewProject({ projectId, title: "App", workspaceRoot: directory }).pipe(
+          Effect.provide(context),
+        ),
+    };
   });
 
 /** The laptop links the box, so the laptop can import from it; the box can't call back. */
@@ -342,6 +355,100 @@ describe("LibraryImports", () => {
       expect((yield* roleOn(box.library, writer.id)).importers).toMatchObject([
         { environmentId: laptopId, pending: false, edited: false, revision: saved.revision },
       ]);
+    }),
+  );
+
+  it.effect(
+    "a project's overrides stay through Take update and Also update on, and never travel",
+    () =>
+      Effect.gen(function* () {
+        const { laptop, box } = yield* twoMachines;
+        const projectId = ProjectId.make("project:app");
+        const haiku = { instanceId: ProviderInstanceId.make("claude"), model: "haiku" };
+        const original = yield* box.library.createRole(writer);
+        yield* laptop.library.importItems({
+          ...nothing,
+          sourceEnvironmentId: boxId,
+          roleIds: [writer.id],
+        });
+        // The box learns the laptop holds it, so a save can also update it there.
+        yield* laptop.library.syncNow;
+        yield* laptop.seedProject(projectId);
+        const imported = yield* roleOn(laptop.library, writer.id);
+        const crew = {
+          roles: { [writer.id]: { modelSelection: haiku, extraInstructions: "Keep it short." } },
+        };
+        expect(yield* laptop.overrides.set({ projectId, ...crew })).toEqual(crew);
+        // Setting one leaves the role itself alone, so it doesn't read as changed here.
+        const overridden = yield* roleOn(laptop.library, writer.id);
+        expect(overridden.revision).toBe(imported.revision);
+        expect(libraryImportState(overridden)).toEqual({ edited: false, updateAvailable: false });
+
+        const saved = yield* box.library.updateRole({
+          ...writer,
+          instructions: "Pushed from the box.",
+          expectedRevision: original.revision,
+          enabled: true,
+          alsoUpdateOn: [{ environmentId: laptopId, replacesEdits: false }],
+        });
+        yield* laptop.library.syncNow;
+        expect((yield* roleOn(laptop.library, writer.id)).instructions).toBe(
+          "Pushed from the box.",
+        );
+        yield* box.library.updateRole({
+          ...writer,
+          instructions: "Taken as an update.",
+          expectedRevision: saved.revision,
+          enabled: true,
+        });
+        yield* laptop.library.syncNow;
+        yield* laptop.library.importItems({
+          ...nothing,
+          sourceEnvironmentId: boxId,
+          roleIds: [writer.id],
+        });
+        const taken = yield* roleOn(laptop.library, writer.id);
+        expect(taken.instructions).toBe("Taken as an update.");
+        expect(libraryImportState(taken)).toEqual({ edited: false, updateAvailable: false });
+        expect(yield* laptop.overrides.get(projectId)).toEqual(crew);
+        expect((yield* box.settings.getSettings).projectSettingsOverrides).toEqual({});
+      }),
+  );
+
+  it.effect("a project's overrides refuse unknown ids and clear back to the library", () =>
+    Effect.gen(function* () {
+      const { laptop } = yield* twoMachines;
+      const projectId = ProjectId.make("project:app");
+      yield* laptop.seedProject(projectId);
+      const refused = (input: Parameters<typeof laptop.overrides.set>[0]) =>
+        laptop.overrides.set(input).pipe(
+          Effect.flip,
+          Effect.map((error) => error.message),
+        );
+      expect(yield* refused({ projectId, defaultWorkflowId: "workflow:missing" })).toMatch(
+        /^Workflow not found: workflow:missing/,
+      );
+      expect(
+        yield* refused({ projectId, roles: { "role:missing": { extraInstructions: "Hi" } } }),
+      ).toBe("Role not found: role:missing");
+      expect(
+        yield* refused({ projectId: ProjectId.make("project:missing"), defaultWorkflowId: null }),
+      ).toBe("Project not found: project:missing");
+
+      yield* laptop.overrides.set({
+        projectId,
+        defaultWorkflowId: "workflow:epic",
+        roles: { [PLANNER_ROLE_ID]: { extraInstructions: "Plan small." } },
+      });
+      expect(
+        yield* laptop.overrides.set({
+          projectId,
+          defaultWorkflowId: null,
+          roles: { [PLANNER_ROLE_ID]: null },
+        }),
+      ).toEqual({});
+      // Nothing else was stored for the project, so its entry goes.
+      expect((yield* laptop.settings.getSettings).projectSettingsOverrides).toEqual({});
     }),
   );
 

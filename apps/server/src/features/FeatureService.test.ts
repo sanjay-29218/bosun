@@ -242,6 +242,88 @@ describe("feature lead and crew", () => {
     ),
   );
 
+  effectIt.effect(
+    "a project's overrides reach the features it starts after them, and only those",
+    () =>
+      withSystem(
+        Effect.gen(function* () {
+          const features = yield* FeatureService;
+          const store = yield* CrewStore;
+          const settings = yield* ServerSettingsService;
+          const haiku = { instanceId: ProviderInstanceId.make("claude"), model: "haiku" };
+          const opus = { instanceId: ProviderInstanceId.make("claude"), model: "opus" };
+          const setCrew = (crew: object) =>
+            settings.updateSettings({ projectSettingsOverrides: { [projectId]: { crew } } });
+          const builderOf = (feature: { readonly crewAssignments: Record<string, string> }) =>
+            store.getMember(feature.crewAssignments["role:builder"]!);
+          const libraryBuilder = (yield* store.getRole("role:builder"))!;
+          const create = (id: string, workflowId?: string) =>
+            features.create({
+              id,
+              projectId,
+              title: id,
+              brief: "Do it",
+              workspace: "local",
+              ...(workflowId === undefined ? {} : { workflowId }),
+            });
+
+          yield* setCrew({
+            defaultWorkflowId: EPIC_WORKFLOW_ID,
+            roles: { "role:builder": { modelSelection: haiku, extraInstructions: "Use pnpm." } },
+          });
+          expect((yield* create("follows-default")).workflowId).toBe(EPIC_WORKFLOW_ID);
+          // An explicit workflow wins, and its crew runs as the project overrides them.
+          const first = yield* create("explicit", FEATURE_DELIVERY_WORKFLOW_ID);
+          expect(first.workflowId).toBe(FEATURE_DELIVERY_WORKFLOW_ID);
+          const firstBuilder = (yield* builderOf(first))!;
+          expect(firstBuilder.modelSelection).toEqual(haiku);
+          expect(firstBuilder.instructions).toBe(`${libraryBuilder.instructions}\n\nUse pnpm.`);
+
+          // A later edit reaches the next feature; the started one keeps its crew.
+          yield* setCrew({ roles: { "role:builder": { modelSelection: opus } } });
+          const second = yield* create("after-edit", FEATURE_DELIVERY_WORKFLOW_ID);
+          expect((yield* builderOf(second))?.modelSelection).toEqual(opus);
+          expect((yield* builderOf(second))?.instructions).toBe(libraryBuilder.instructions);
+          expect((yield* builderOf(first))?.modelSelection).toEqual(haiku);
+
+          // A default whose workflow was deleted falls back to Feature delivery.
+          yield* setCrew({ defaultWorkflowId: "workflow:deleted" });
+          expect((yield* create("stale-default")).workflowId).toBe(FEATURE_DELIVERY_WORKFLOW_ID);
+
+          // Cleared, the role runs as the library has it.
+          yield* setCrew({});
+          expect((yield* builderOf(yield* create("cleared")))?.modelSelection).toEqual(
+            libraryBuilder.modelSelection,
+          );
+
+          // A linked request's own roles get this machine's overrides for the project too.
+          yield* setCrew({ roles: { "role:builder": { modelSelection: haiku } } });
+          const linked = yield* features.create({
+            id: "linked",
+            projectId,
+            title: "Linked",
+            brief: "From the other machine",
+            workspace: "local",
+            workflowSnapshot: {
+              workflow: {
+                id: "workflow:remote",
+                name: "Remote",
+                instructions: "Build.",
+                crewRoleIds: ["role:builder"],
+                revision: 1,
+              },
+              roles: [
+                { id: "role:builder", name: "Builder", instructions: "Theirs.", modelSelection },
+              ],
+            },
+          });
+          expect(linked.workflowId).toBe("workflow:remote");
+          expect((yield* builderOf(linked))?.modelSelection).toEqual(haiku);
+          expect((yield* builderOf(linked))?.instructions).toBe("Theirs.");
+        }),
+      ),
+  );
+
   effectIt.effect("keeps a lead started before workflows lost their lead role", () =>
     withSystem(
       Effect.gen(function* () {

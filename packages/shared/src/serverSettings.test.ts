@@ -601,6 +601,28 @@ describe("serverSettings helpers", () => {
     });
   });
 
+  it("keeps a project's crew overrides when an older client replaces the entry without them", () => {
+    const projectId = ProjectId.make("project-a");
+    const crew = { defaultWorkflowId: "workflow:epic" };
+    const current = {
+      ...DEFAULT_SERVER_SETTINGS,
+      projectSettingsOverrides: { [projectId]: { defaultAutoPull: true, crew } },
+    };
+
+    const patched = applyServerSettingsPatch(current, {
+      projectSettingsOverrides: { [projectId]: { defaultAutoPull: false } },
+    });
+    expect(patched.projectSettingsOverrides[projectId]).toEqual({ defaultAutoPull: false, crew });
+
+    const cleared = applyServerSettingsPatch(patched, {
+      projectSettingsOverrides: { [projectId]: { defaultAutoPull: false, crew: {} } },
+    });
+    expect(cleared.projectSettingsOverrides[projectId]).toEqual({
+      defaultAutoPull: false,
+      crew: {},
+    });
+  });
+
   // regression: #18334 a newer client must still see this server drop a key it does not know
   it("drops an override key this server does not know from a patch and keeps one it stored", () => {
     const projectId = ProjectId.make("project-a");

@@ -207,6 +207,10 @@
       "types": "./src/projectScripts.ts",
       "import": "./src/projectScripts.ts"
     },
+    "./projectCrew": {
+      "types": "./src/projectCrew.ts",
+      "import": "./src/projectCrew.ts"
+    },
     "./projectSettings": {
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"

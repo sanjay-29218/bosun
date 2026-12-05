@@ -233,6 +233,7 @@ export const make = Effect.gen(function* () {
       crew: true,
       workflows: true,
       libraryImports: true,
+      projectLibraryOverrides: true,
       pullRequestChecks: true,
       issues: true,
       linkedThreadRefreshes: true,

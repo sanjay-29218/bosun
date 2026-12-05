@@ -158,6 +158,19 @@ export const RoleUpdateInput = Schema.Struct({
   enabled: Schema.Boolean,
   alsoUpdateOn,
 });
+/** One role's override change for a project: omitted keeps it, null clears it. */
+export const ProjectRoleOverrideChange = Schema.Struct({
+  modelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  fallbackModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  extraInstructions: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+export type ProjectRoleOverrideChange = typeof ProjectRoleOverrideChange.Type;
+/** A change to a project's overrides on this machine's library; null clears to the machine-wide value. */
+export const ProjectLibraryOverrideChange = Schema.Struct({
+  defaultWorkflowId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  roles: Schema.optionalKey(Schema.Record(Schema.String, Schema.NullOr(ProjectRoleOverrideChange))),
+});
+export type ProjectLibraryOverrideChange = typeof ProjectLibraryOverrideChange.Type;
 /** The workflow a feature follows when none is chosen. People can edit it but not delete it. */
 export const FEATURE_DELIVERY_WORKFLOW_ID = "workflow:feature-delivery";
 /**

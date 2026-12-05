@@ -21,6 +21,7 @@ import {
   type ModelSelection,
   type RuntimeMode,
 } from "@t3tools/contracts";
+import { projectRoleOverride, resolveProjectRole } from "@t3tools/shared/projectCrew";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -42,6 +43,7 @@ import {
   type CrewWorkspace,
 } from "./CrewStore.ts";
 import * as BotStore from "../bots/BotStore.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import {
   freshStartBriefing,
@@ -427,6 +429,7 @@ export const CrewServiceLive = Layer.effect(
     const runtime = yield* CrewThreadRuntime;
     const bots = yield* BotStore.BotStore;
     const environment = yield* Effect.serviceOption(ServerEnvironment);
+    const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
 
     const threadInput = (run: CrewRun) => ({
       runId: run.id,
@@ -1539,10 +1542,20 @@ export const CrewServiceLive = Layer.effect(
       getWorkflow: store.getWorkflow,
       listWorkflows: store.listWorkflows,
       instantiate: Effect.fn("CrewService.instantiate")(function* (id, projectId, roleId) {
-        const role = yield* store.getRole(roleId);
-        if (!role?.enabled) {
+        const libraryRole = yield* store.getRole(roleId);
+        if (!libraryRole?.enabled) {
           return yield* Effect.fail(new CrewValidationError("Source role is unavailable"));
         }
+        // The project's overrides on this machine, as a feature's crew gets them.
+        const settings = Option.isSome(serverSettings)
+          ? yield* serverSettings.value.getSettings.pipe(
+              Effect.mapError((error) => new CrewValidationError(error.message)),
+            )
+          : null;
+        const role =
+          settings === null
+            ? libraryRole
+            : resolveProjectRole(libraryRole, projectRoleOverride(settings, projectId, roleId));
         return yield* createMember({
           id,
           projectId,

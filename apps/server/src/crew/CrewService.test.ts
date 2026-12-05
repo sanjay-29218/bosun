@@ -136,18 +136,27 @@ describe("Bot foundation", () => {
       const directory = yield* Effect.promise(() =>
         NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bot-custom-")),
       );
-      yield* withSystem(NodePath.join(directory, "state.sqlite"), ({ bots, engine }) =>
+      yield* withSystem(NodePath.join(directory, "state.sqlite"), ({ bots, engine, settings }) =>
         Effect.gen(function* () {
           yield* createProject(engine);
           yield* Effect.all(
             [bots.ensureDefaults(modelSelection), bots.ensureDefaults(modelSelection)],
             { concurrency: 2 },
           );
+          // A member added to a project runs the role as that project overrides it.
+          yield* settings.updateSettings({
+            projectSettingsOverrides: {
+              [projectId]: {
+                crew: { roles: { "role:planner": { extraInstructions: "Be brief." } } },
+              },
+            },
+          });
           const defaultRoles = yield* bots.listRoles();
           const defaultRoleIds = defaultRoles.map((role) => role.id);
           expect(new Set(defaultRoleIds).size).toBe(defaultRoleIds.length);
           expect(defaultRoleIds).not.toContain("role:feature-manager");
           const manager = yield* bots.instantiate("bot:lead", projectId, "role:planner");
+          expect(manager.instructions).toMatch(/\n\nBe brief\.$/);
           const role = yield* bots.createRole({
             id: "role:custom",
             name: "Researcher",
