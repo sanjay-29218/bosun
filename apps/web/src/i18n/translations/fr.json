@@ -9822,7 +9822,6 @@
   "bf587ec07350b1ba": "Toujours autoriser pour cette session",
   "a33947f17a81a235": "Approuver",
   "a8175464e9a87042": "Plus d’options d’approbation",
-  "7bae8ad099c8ab34": "Plus",
   "6c11f1262e9345cf": "Afficher la question et ses options",
   "8d81f55316b149aa": "Masquer la question et ses options",
   "2b5e43938bc6c7cf": "Ignorer la question sans répondre",
@@ -22227,15 +22226,6 @@
     ]
   ],
   "19ace67a44293eba": "Utilisation",
-  "5fce5b793c892c28": [
-    "L’estimation API exclut",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " enregistrements sans prix."
-  ],
   "6753deea17e91bf5": "Utilisation partagée ChatGPT",
   "b3481abb98960bd9": "Totaux",
   "8a86175b5560c0b4": "Répartition",
@@ -22948,5 +22938,21 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
+  "36c7621ada1896ee": "Éléments de navigation",
+  "6dc60d2bf74253b3": "Afficher tous les éléments de navigation",
+  "16e1ad980b8f2122": ["Afficher ", ["entry"], " dans la navigation"],
+  "e164e8883d084536": "Choisissez les liens de la barre latérale. Les paramètres restent toujours visibles. Enregistré sur cet appareil.",
+  "39194bef4bf64ce3": "masquer afficher barre latérale onglets pull requests tickets utilisation",
+  "ec7b0cdfbad3781b": "Recherches récentes",
+  "864ca44018ff0359": "Effacer l'historique de recherche",
+  "735721dc1728e03f": [
+    "L’estimation API exclut ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " enregistrements sans prix."
+  ],
+  "cd4d7b3556bc9fdf": "L’image collée n’a pas fini d’être copiée. Collez-la à nouveau dans un instant."
 }

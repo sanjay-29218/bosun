@@ -10703,7 +10703,6 @@
   "bf587ec07350b1ba": "Zawsze zezwalaj w tej sesji",
   "a33947f17a81a235": "Zatwierdź",
   "a8175464e9a87042": "Więcej opcji zatwierdzenia",
-  "7bae8ad099c8ab34": "Więcej",
   "6c11f1262e9345cf": "Pokaż pytanie i jego opcje",
   "8d81f55316b149aa": "Ukryj pytanie i jego opcje",
   "2b5e43938bc6c7cf": "Zamknij pytanie bez udzielania odpowiedzi",
@@ -23698,15 +23697,6 @@
     ]
   ],
   "19ace67a44293eba": "Użycie",
-  "5fce5b793c892c28": [
-    "Szacunek API wyklucza",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " rekordy bez ceny."
-  ],
   "6753deea17e91bf5": "Współdzielone użycie ChatGPT",
   "b3481abb98960bd9": "Sumy",
   "8a86175b5560c0b4": "Podział",
@@ -24426,5 +24416,21 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
+  "36c7621ada1896ee": "Elementy nawigacji",
+  "6dc60d2bf74253b3": "Pokaż wszystkie elementy nawigacji",
+  "16e1ad980b8f2122": ["Pokaż ", ["entry"], " w nawigacji"],
+  "e164e8883d084536": "Wybierz linki widoczne na pasku bocznym. Ustawienia są zawsze widoczne. Zapisano na tym urządzeniu.",
+  "39194bef4bf64ce3": "ukryj pokaż pasek boczny karty pull requesty zgłoszenia użycie",
+  "ec7b0cdfbad3781b": "Ostatnie wyszukiwania",
+  "864ca44018ff0359": "Wyczyść historię wyszukiwania",
+  "735721dc1728e03f": [
+    "Szacunek API wyklucza ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " rekordy bez ceny."
+  ],
+  "cd4d7b3556bc9fdf": "Wklejony obraz nie został jeszcze w pełni skopiowany. Wklej go ponownie za chwilę."
 }

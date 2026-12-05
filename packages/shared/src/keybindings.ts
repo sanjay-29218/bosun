@@ -12,6 +12,7 @@ import {
 } from "@t3tools/contracts";
 
 export {
+  duplicateSymbolLetterKey,
   EVENT_CODE_SHORTCUT_KEYS,
   isMacPlatform,
   matchesKeybindingShortcut,

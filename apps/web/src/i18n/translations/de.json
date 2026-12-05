@@ -9845,7 +9845,6 @@
   "bf587ec07350b1ba": "In dieser Sitzung immer erlauben",
   "a33947f17a81a235": "Genehmigen",
   "a8175464e9a87042": "Weitere Genehmigungsoptionen",
-  "7bae8ad099c8ab34": "Mehr",
   "6c11f1262e9345cf": "Frage und Optionen anzeigen",
   "8d81f55316b149aa": "Frage und Optionen ausblenden",
   "2b5e43938bc6c7cf": "Frage ohne Antwort schließen",
@@ -22174,15 +22173,6 @@
     ]
   ],
   "19ace67a44293eba": "Nutzung",
-  "5fce5b793c892c28": [
-    "Die API-Schätzung schließt",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Einträge ohne Preis aus."
-  ],
   "6753deea17e91bf5": "Geteilte ChatGPT-Nutzung",
   "b3481abb98960bd9": "Summen",
   "8a86175b5560c0b4": "Aufschlüsselung",
@@ -22885,5 +22875,21 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "36c7621ada1896ee": "Navigationseinträge",
+  "6dc60d2bf74253b3": "Alle Navigationseinträge anzeigen",
+  "16e1ad980b8f2122": [["entry"], " in der Navigation anzeigen"],
+  "e164e8883d084536": "Wähle die Links für die Seitenleiste. Einstellungen bleibt immer sichtbar. Auf diesem Gerät gespeichert.",
+  "39194bef4bf64ce3": "ausblenden anzeigen Seitenleiste Tabs Pull Requests Issues Nutzung",
+  "ec7b0cdfbad3781b": "Letzte Suchanfragen",
+  "864ca44018ff0359": "Suchverlauf löschen",
+  "735721dc1728e03f": [
+    "Die API-Schätzung schließt ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Einträge ohne Preis aus."
+  ],
+  "cd4d7b3556bc9fdf": "Das eingefügte Bild ist noch nicht vollständig kopiert. Füge es gleich noch einmal ein."
 }

@@ -1,7 +1,7 @@
 import type { WorkRowStatus } from "@t3tools/client-runtime/state/crew-board";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
 
-import { resolveSidebarThreadStatus } from "../Sidebar.logic";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 
 /**
  * Whether a Lineage row's thread is a feature's lead, wherever the row sits (a crew member's
@@ -33,14 +33,14 @@ export function threadAsksPerson(
  * rest take their run's status.
  */
 export function relationshipRowStatus(row: {
-  readonly featureLead: Parameters<typeof resolveSidebarThreadStatus>[0] | undefined;
+  readonly featureLead: Parameters<typeof resolveThreadListStatus>[0] | undefined;
   /** The lead's feature's status, from `featureWorkStatus`; null without its board card. */
   readonly featureStatus?: WorkRowStatus | null;
   readonly asking: boolean;
   readonly runStatus: string | null;
 }): string | null {
   if (row.featureLead === undefined) return row.asking ? "needs_input" : row.runStatus;
-  switch (resolveSidebarThreadStatus(row.featureLead)) {
+  switch (resolveThreadListStatus(row.featureLead)) {
     case "approval":
     case "input":
       return "needs_input";

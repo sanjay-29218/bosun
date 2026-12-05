@@ -33,7 +33,7 @@ import { m } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { makeRawThreadShell, makeThreadShellFixture } from "../../test-fixtures";
 import { threadJumpTarget } from "../keyboard/threadKeyboardShortcuts";
-import { shouldRecedeThreadRow } from "./thread-row-emphasis";
+import { shouldFadeThreadRow } from "./thread-row-emphasis";
 import {
   buildThreadListV2Items,
   buildThreadListV2ListItems,
@@ -306,7 +306,7 @@ describe("resolveThreadListV2Status", () => {
     expect(resolveThreadListV2RowStatus({ ...planReady, interactionMode: "default" })).toBe(
       resolveThreadListV2Status(finished),
     );
-    expect(shouldRecedeThreadRow({ status: "plan", selected: false })).toBe(false);
+    expect(shouldFadeThreadRow({ status: "plan", selected: false })).toBe(false);
   });
 
   it("shows a waiting guest message as Request, after the agent's own requests", () => {

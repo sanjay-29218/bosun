@@ -12,18 +12,21 @@ import {
 import { memo } from "react";
 
 import { cn } from "../../lib/utils";
-import { resolveSidebarThreadStatus, type SidebarThreadStatus } from "../Sidebar.logic";
+import {
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 
 export type SidebarWorkGroup = WorkGroup<EnvironmentThreadShell>;
 
-const STATUS_LABELS: Partial<Record<SidebarThreadStatus, string>> = {
+const STATUS_LABELS: Partial<Record<ThreadListStatus, string>> = {
   approval: "Needs input",
   input: "Needs input",
   working: "Working",
   failed: "Failed",
 };
 
-function StatusIcon({ status }: { readonly status: SidebarThreadStatus }) {
+function StatusIcon({ status }: { readonly status: ThreadListStatus }) {
   switch (status) {
     case "working":
       return <CircleDashedIcon aria-hidden className="size-3.5 shrink-0 text-info-foreground" />;
@@ -51,7 +54,7 @@ export const SidebarWorkGroupEntry = memo(function SidebarWorkGroupEntry(props: 
   readonly onOpen: (threadRef: ScopedThreadRef) => void;
 }) {
   const { thread, label } = props.entry;
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   const statusLabel = STATUS_LABELS[status];
   return (
     <li className="list-none ms-4">
