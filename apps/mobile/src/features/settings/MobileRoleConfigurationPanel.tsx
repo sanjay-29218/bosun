@@ -132,14 +132,14 @@ function ProjectRoleEditor(props: {
         accessibilityLabel={gt`Role provider instance`}
         placeholder={gt`Provider instance`}
         value={instanceId}
-        onChangeText={(next) => edit({ instanceId: next })}
+        onChangeText={(next) => edit({ instanceId: next, model })}
         editable={!disabled}
       />
       <AppTextInput
         accessibilityLabel={gt`Role model`}
         placeholder={gt`Model`}
         value={model}
-        onChangeText={(next) => edit({ model: next })}
+        onChangeText={(next) => edit({ instanceId, model: next })}
         editable={!disabled}
       />
       {modelOverride ? (
@@ -154,14 +154,14 @@ function ProjectRoleEditor(props: {
         accessibilityLabel={gt`Fallback provider instance`}
         placeholder={gt`Settings fallback`}
         value={fallbackInstanceId}
-        onChangeText={(next) => edit({ fallbackInstanceId: next })}
+        onChangeText={(next) => edit({ fallbackInstanceId: next, fallbackModel })}
         editable={!disabled}
       />
       <AppTextInput
         accessibilityLabel={gt`Fallback model`}
         placeholder={gt`Settings fallback`}
         value={fallbackModel}
-        onChangeText={(next) => edit({ fallbackModel: next })}
+        onChangeText={(next) => edit({ fallbackInstanceId, fallbackModel: next })}
         editable={!disabled}
       />
       {fallbackOverride ? (
