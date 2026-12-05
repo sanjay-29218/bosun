@@ -343,7 +343,7 @@ describe("feature lead and crew", () => {
             .create({ id: "too-long", projectId, title: "Too long", brief: "Do it" })
             .pipe(Effect.flip);
           expect(error.message).toBe(
-            `This project's extra instructions for ${builder.name} no longer fit: with the role's own instructions they pass 16,000 characters. Shorten or clear them in Settings → Workflows & roles with this project chosen, or with t3_library_override.`,
+            `This project's extra instructions for ${builder.name} no longer fit: with the role's own instructions they pass 16,000 characters. Shorten or clear them in Settings → Workflows and roles with this project chosen, or with t3_library_override.`,
           );
           expect(yield* features.board(projectId)).toEqual([]);
         }),

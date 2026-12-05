@@ -67,7 +67,7 @@ export function projectRoleInstructionsProblem(
 ): string | null {
   const extra = override?.extraInstructions?.trim() ?? "";
   if (extra === "" || extra.length <= extraInstructionsRoom(role.instructions)) return null;
-  return `This project's extra instructions for ${role.name} no longer fit: with the role's own instructions they pass ${MEMBER_INSTRUCTIONS_LIMIT.toLocaleString("en-US")} characters. Shorten or clear them in Settings → Workflows & roles with this project chosen, or with t3_library_override.`;
+  return `This project's extra instructions for ${role.name} no longer fit: with the role's own instructions they pass ${MEMBER_INSTRUCTIONS_LIMIT.toLocaleString("en-US")} characters. Shorten or clear them in Settings → Workflows and roles with this project chosen, or with t3_library_override.`;
 }
 
 export function hasProjectRoleOverride(override: ProjectRoleOverride | undefined): boolean {
