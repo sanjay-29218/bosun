@@ -1,8 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, RoleConfig } from "@t3tools/contracts";
+import {
+  FEATURE_DELIVERY_WORKFLOW_ID,
+  type EnvironmentId,
+  type RoleConfig,
+} from "@t3tools/contracts";
+import { crewDefaultWorkflow } from "@t3tools/shared/projectCrew";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { DownloadIcon, LayersIcon, UsersIcon } from "lucide-react";
+import { DownloadIcon, InfoIcon, LayersIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLibraries, type EnvironmentLibraryState } from "../../state/library";
@@ -10,14 +15,16 @@ import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../../stat
 import { rolesEnvironment } from "../../state/roles";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { CrewSettingsFrame } from "../settings/CrewSettingsFrame";
-import { useSettingsMachineId } from "../settings/SettingsScopeContext";
 import { WORKFLOWS_SETTINGS_PATH } from "../sidebar/mainAppLocation";
 import { LibraryImportDialog } from "./LibraryImportDialog";
 import { LibraryList } from "./LibraryList";
+import { type LibraryProject, useLibraryScope } from "./libraryProjectScope";
 import type { LibrarySearch } from "./librarySearch";
+import { ProjectRoleEditorForm } from "./ProjectRoleEditor";
 import {
   hasStarterRoles,
   RoleEditorForm,
@@ -36,12 +43,17 @@ const isLoaded = (state: EnvironmentLibraryState | null): state is LoadedLibrary
 
 /**
  * Settings → Workflows and roles, for the machine the scope sentence picks: its workflows and
- * roles, or one's editor, or a new one.
+ * roles, or one's editor, or a new one. With a project picked, how that project runs them.
  */
 export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
   const gt = useGT();
   const navigate = useNavigate();
-  const environmentId = useSettingsMachineId();
+  const { environmentId, project } = useLibraryScope();
+  const identities = useEnvironmentIdentities();
+  const machineLabel =
+    identities.find((identity) => identity.environmentId === environmentId)?.label ??
+    environmentId ??
+    "";
   const libraries = useLibraries();
   const connected = useConnectedEnvironmentIds();
   const live = libraries.find((state) => state.environmentId === environmentId) ?? null;
@@ -97,7 +109,11 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
       <CrewSettingsFrame
         back={null}
         title={gt`Workflows and roles`}
-        actions={isLoaded(live) ? <ImportAction environmentId={live.environmentId} /> : null}
+        actions={
+          isLoaded(live) && project === null ? (
+            <ImportAction environmentId={live.environmentId} />
+          ) : null
+        }
       >
         {environmentId === null ? (
           <NoEnvironments />
@@ -106,7 +122,12 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
         ) : (
           <LibraryList
             library={live}
-            onNew={(kind) => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: { new: kind } })}
+            project={project}
+            onNew={
+              project
+                ? null
+                : (kind) => void navigate({ to: WORKFLOWS_SETTINGS_PATH, search: { new: kind } })
+            }
           />
         )}
       </CrewSettingsFrame>
@@ -123,6 +144,8 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
         {library === null ? null : notice}
         {library === null ? (
           <LibraryStatus status={status} />
+        ) : project ? (
+          <LibraryStatus status={gt`Choose All projects to add one.`} />
         ) : search.new === "workflow" ? (
           <NewWorkflow
             key={library.environmentId}
@@ -144,6 +167,70 @@ export function LibraryPage({ search }: { readonly search: LibrarySearch }) {
     );
   }
 
+  if (workflow !== null && library !== null && project) {
+    const isDefault =
+      crewDefaultWorkflow(project.crew, library.workflows).workflowId === workflow.id;
+    return (
+      <CrewSettingsFrame
+        back={back}
+        title={workflow.name}
+        badge={
+          isDefault ? (
+            <Badge variant="outline" size="sm">
+              {gt`Default for ${{ project: project.name }}`}
+            </Badge>
+          ) : null
+        }
+        actions={
+          isDefault ? null : <MakeDefaultAction project={project} workflowId={workflow.id} />
+        }
+      >
+        {notice}
+        <Alert variant="info">
+          <InfoIcon />
+          <AlertTitle>
+            <T>Workflows apply to every project</T>
+          </AlertTitle>
+          <AlertDescription>
+            <T>Choose All projects to edit.</T>
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => project.editInAllProjects({ workflowId: workflow.id })}
+            >
+              <T>Edit in All projects</T>
+            </Button>
+          </AlertAction>
+        </Alert>
+        <WorkflowEditorForm
+          key={`${library.environmentId}:${workflow.id}:${workflow.revision}`}
+          environmentId={library.environmentId}
+          workflow={workflow}
+          roles={library.roles}
+          readOnly
+          onSaved={() => {}}
+          onCancel={() => {}}
+        />
+      </CrewSettingsFrame>
+    );
+  }
+  if (role !== null && library !== null && project) {
+    return (
+      <CrewSettingsFrame back={back} title={role.name} actions={null}>
+        {notice}
+        <ProjectRoleEditorForm
+          key={`${library.environmentId}:${project.ids.join(",")}:${role.id}:${formRevision}`}
+          environmentId={library.environmentId}
+          machineLabel={machineLabel}
+          role={role}
+          project={project}
+          onCancel={() => setFormRevision((revision) => revision + 1)}
+        />
+      </CrewSettingsFrame>
+    );
+  }
   if (workflow !== null && library !== null) {
     return (
       <CrewSettingsFrame back={back} title={workflow.name} actions={null}>
@@ -315,6 +402,31 @@ function ImportAction({ environmentId }: { readonly environmentId: EnvironmentId
         onOpenChange={setOpen}
       />
     </>
+  );
+}
+
+/** Makes the open workflow the project's default; Feature delivery is the default without one. */
+function MakeDefaultAction({
+  project,
+  workflowId,
+}: {
+  readonly project: LibraryProject;
+  readonly workflowId: string;
+}) {
+  const gt = useGT();
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={!project.canWrite}
+      onClick={() =>
+        void project.write({
+          defaultWorkflowId: workflowId === FEATURE_DELIVERY_WORKFLOW_ID ? null : workflowId,
+        })
+      }
+    >
+      {gt({ context: "makes a workflow a project's default" })`Make default`}
+    </Button>
   );
 }
 

@@ -14,18 +14,27 @@ import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilt
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { ImportFromAction } from "./MobileLibraryImport";
+import {
+  type MobileLibraryProject,
+  type PickedProject,
+  useMobileLibraryProject,
+} from "./mobileLibraryProject";
 import { MobileRolesPanel } from "./MobileRoleConfigurationPanel";
 import { MobileWorkflowsPanel } from "./MobileWorkflowConfigurationPanel";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
 
-/** Each picked machine's workflows, then its roles. */
+/** Each picked machine's workflows, then its roles; with a project picked, how it runs them. */
 export function SettingsWorkflowsRouteScreen() {
   const gt = useGT();
-  const { selectedTargets } = useSettingsEnvironmentFilter();
+  const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const insets = useSafeAreaInsets();
   const environmentMenu = useSettingsEnvironmentMenu();
+  const picked = projectGroups.find((group) => group.key === selectedProjectKey) ?? null;
   const targets = selectedTargets.filter(
-    (target) => target.serverConfig.environment.capabilities.crew === true,
+    (target) =>
+      target.serverConfig.environment.capabilities.crew === true &&
+      (picked === null ||
+        picked.members.some((member) => member.project.environmentId === target.environmentId)),
   );
   return (
     <SettingsScreen title={gt`Workflows and roles`} menus={[environmentMenu]}>
@@ -41,19 +50,7 @@ export function SettingsWorkflowsRouteScreen() {
           </Text>
         ) : (
           targets.map((target) => (
-            <SettingsSection key={target.environmentId} title={target.label}>
-              <View className="flex-row px-4 pt-4">
-                <ImportFromAction environmentId={target.environmentId} />
-              </View>
-              <Text className="px-4 pt-3 font-t3-medium text-foreground">
-                <T>Workflows</T>
-              </Text>
-              <MobileWorkflowsPanel environmentId={target.environmentId} />
-              <Text className="px-4 font-t3-medium text-foreground">
-                <T>Roles</T>
-              </Text>
-              <EnvironmentRolesPanel target={target} />
-            </SettingsSection>
+            <EnvironmentLibrarySection key={target.environmentId} target={target} picked={picked} />
           ))
         )}
       </ScreenScrollView>
@@ -61,8 +58,41 @@ export function SettingsWorkflowsRouteScreen() {
   );
 }
 
+function EnvironmentLibrarySection({
+  target,
+  picked,
+}: {
+  readonly target: SettingsTarget;
+  readonly picked: PickedProject | null;
+}) {
+  const project = useMobileLibraryProject(target, picked);
+  return (
+    <SettingsSection title={target.label}>
+      {project ? null : (
+        <View className="flex-row px-4 pt-4">
+          <ImportFromAction environmentId={target.environmentId} />
+        </View>
+      )}
+      <Text className="px-4 pt-3 font-t3-medium text-foreground">
+        <T>Workflows</T>
+      </Text>
+      <MobileWorkflowsPanel environmentId={target.environmentId} project={project} />
+      <Text className="px-4 font-t3-medium text-foreground">
+        <T>Roles</T>
+      </Text>
+      <EnvironmentRolesPanel target={target} project={project} />
+    </SettingsSection>
+  );
+}
+
 /** The machine's roles, starting new roles and the starter set on its default model. */
-function EnvironmentRolesPanel({ target }: { readonly target: SettingsTarget }) {
+function EnvironmentRolesPanel({
+  target,
+  project,
+}: {
+  readonly target: SettingsTarget;
+  readonly project: MobileLibraryProject | null;
+}) {
   const config = useEnvironmentServerConfig(target.environmentId);
   const defaultSelection = resolveDefaultableModelSelection(
     config,
@@ -75,5 +105,11 @@ function EnvironmentRolesPanel({ target }: { readonly target: SettingsTarget }) 
     stickySelection: null,
     modelOptions: buildModelOptions(config, defaultSelection, undefined, null),
   });
-  return <MobileRolesPanel environmentId={target.environmentId} modelSelection={modelSelection} />;
+  return (
+    <MobileRolesPanel
+      environmentId={target.environmentId}
+      modelSelection={modelSelection}
+      project={project}
+    />
+  );
 }

@@ -153,7 +153,8 @@ With Codex, Claude, and OpenCode 2.2.5+, send `/goal <criteria>` (for example, `
 
 On any new thread in a project, the workflow icon beside the model picker turns it into a
 feature: pick a workflow, or **Thread** to go back. **New feature…** in the command palette, or
-**New → New feature** on the board, opens one already on **Feature delivery**. While it is a
+**New → New feature** on the board, opens one already on the project's default workflow
+(**Feature delivery** unless the project [picked another](./bots.md#for-one-project)). While it is a
 feature the model picker gives way to the **Workflow** picker, because the feature's lead and crew
 bring their own models (change them in **Settings → Workflows and roles**). Your first message becomes the brief, and
 you land in the lead's thread, where the workflow's lead runs the feature with its crew. See

@@ -49,7 +49,7 @@ export function resolveProjectRole<Role extends CrewRoleFields>(
   };
 }
 
-function hasProjectRoleOverride(override: ProjectRoleOverride | undefined): boolean {
+export function hasProjectRoleOverride(override: ProjectRoleOverride | undefined): boolean {
   return (
     override !== undefined &&
     (override.modelSelection !== undefined ||

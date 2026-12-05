@@ -7,6 +7,7 @@ import {
   selectProjectAxis,
   settingsScopeCheckoutChoices,
   settingsScopeCheckoutLabel,
+  settingsScopeIsMachineOnly,
 } from "./settingsScopeAxis";
 
 const member = (environmentId: string, physicalProjectKey: string, workspaceRoot = "") =>
@@ -54,5 +55,30 @@ describe("settings scope axes", () => {
 
     expect(settingsScopeCheckoutLabel(second, [first, second, other])).toBe("C:\\work\\two\\app");
     expect(settingsScopeCheckoutLabel(other, [first, second, other])).toBe("tools");
+  });
+
+  it("keeps the project axis only on machines that report the page's capability", () => {
+    const machine = (environmentId: string, projectLibraryOverrides?: boolean) =>
+      ({
+        environmentId,
+        serverConfig: {
+          environment: {
+            capabilities: projectLibraryOverrides === undefined ? {} : { projectLibraryOverrides },
+          },
+        },
+      }) as unknown as Parameters<typeof settingsScopeIsMachineOnly>[2][number];
+    const machines = [machine("new", true), machine("old")];
+
+    expect(settingsScopeIsMachineOnly(false, "projectLibraryOverrides", machines, "new")).toBe(
+      false,
+    );
+    expect(settingsScopeIsMachineOnly(false, "projectLibraryOverrides", machines, "old")).toBe(
+      true,
+    );
+    expect(settingsScopeIsMachineOnly(false, "projectLibraryOverrides", machines, "gone")).toBe(
+      true,
+    );
+    expect(settingsScopeIsMachineOnly(true, undefined, machines, "new")).toBe(true);
+    expect(settingsScopeIsMachineOnly(false, undefined, machines, "old")).toBe(false);
   });
 });

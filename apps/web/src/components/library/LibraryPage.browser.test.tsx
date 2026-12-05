@@ -12,6 +12,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import { render } from "../../../test/render";
 import { LibraryPage } from "./LibraryPage";
+import type { LibraryProject } from "./libraryProjectScope";
 
 const environmentId = EnvironmentId.make("laptop");
 const reviewer: RoleConfig = {
@@ -58,6 +59,7 @@ const state = vi.hoisted(() => ({
   updateRole: (() => {}) as (...args: ReadonlyArray<unknown>) => unknown,
   updateWorkflow: (() => {}) as (...args: ReadonlyArray<unknown>) => unknown,
   importItems: (() => {}) as (...args: ReadonlyArray<unknown>) => unknown,
+  project: null as LibraryProject | null,
 }));
 
 function setup(roles: RoleConfig[], workflows: WorkflowConfig[] = []) {
@@ -67,6 +69,7 @@ function setup(roles: RoleConfig[], workflows: WorkflowConfig[] = []) {
   state.roles = roles;
   state.workflows = workflows;
   state.canEditRoles = true;
+  state.project = null;
   state.updateRole = vi.fn(async () => ({ _tag: "Success", value: undefined }));
   state.updateWorkflow = vi.fn(async () => ({ _tag: "Success", value: undefined }));
   state.importItems = vi.fn(async () => ({
@@ -97,12 +100,14 @@ vi.mock(import("../../state/library"), async (original) => {
   ];
   return { ...(await original()), useLibraries: libraries as never };
 });
-vi.mock(import("../settings/SettingsScopeContext"), async (original) => {
+vi.mock(import("./libraryProjectScope"), async (original) => {
   const { EnvironmentId } = await import("@t3tools/contracts");
   return {
     ...(await original()),
-    useSettingsMachineId: (() =>
-      state.machine === null ? null : EnvironmentId.make(state.machine)) as never,
+    useLibraryScope: (() => ({
+      environmentId: state.machine === null ? null : EnvironmentId.make(state.machine),
+      project: state.project,
+    })) as never,
   };
 });
 vi.mock(import("../../state/roles"), async (original) => {
@@ -360,5 +365,106 @@ describe("LibraryPage", () => {
     state.connected = true;
     await screen.rerender(<LibraryPage search={{}} />);
     await expect.element(page.getByText("Reviewer")).toBeVisible();
+  });
+
+  describe("scoped to a project", () => {
+    const epic: WorkflowConfig = {
+      ...featureDelivery,
+      id: "workflow:epic",
+      name: "Epic",
+      revision: 1,
+    };
+    function scopeTo(crew: LibraryProject["crew"]) {
+      const project: LibraryProject = {
+        ids: ["project:neattake" as LibraryProject["ids"][number]],
+        name: "neattake",
+        crew,
+        canWrite: true,
+        write: vi.fn(async () => true),
+        editInAllProjects: vi.fn(),
+      };
+      state.project = project;
+      return project;
+    }
+
+    it("makes a workflow the project's default, and resets it to Feature delivery", async () => {
+      setup([reviewer], [featureDelivery, epic]);
+      const project = scopeTo(undefined);
+      await using screen = await render(<LibraryPage search={{}} />);
+      await expect.element(page.getByText("Default for neattake")).toBeVisible();
+      await expect
+        .element(page.getByRole("button", { name: "New workflow" }))
+        .not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("button", { name: "Import from…" }))
+        .not.toBeInTheDocument();
+      await userEvent.click(page.getByRole("button", { name: "Make default" }));
+      expect(project.write).toHaveBeenCalledWith({ defaultWorkflowId: epic.id });
+
+      scopeTo({ defaultWorkflowId: epic.id });
+      await screen.rerender(<LibraryPage search={{}} />);
+      await userEvent.click(page.getByRole("button", { name: "Use Feature delivery" }));
+      expect(state.project?.write).toHaveBeenCalledWith({ defaultWorkflowId: null });
+    });
+
+    it("says when the project's default workflow was deleted", async () => {
+      setup([reviewer], [featureDelivery]);
+      const project = scopeTo({ defaultWorkflowId: epic.id });
+      await using _screen = await render(<LibraryPage search={{}} />);
+      await expect.element(page.getByText("Default for neattake")).toBeVisible();
+      await userEvent.click(page.getByRole("button", { name: "Reset" }));
+      expect(project.write).toHaveBeenCalledWith({ defaultWorkflowId: null });
+    });
+
+    it("opens a workflow read-only, with a way to edit it for all projects", async () => {
+      setup([reviewer], [featureDelivery]);
+      const project = scopeTo(undefined);
+      await using _screen = await render(
+        <LibraryPage search={{ workflowId: FEATURE_DELIVERY_WORKFLOW_ID }} />,
+      );
+      await expect.element(page.getByText("Workflows apply to every project")).toBeVisible();
+      await expect
+        .element(page.getByRole("button", { name: "Save workflow" }))
+        .not.toBeInTheDocument();
+      await userEvent.click(page.getByRole("button", { name: "Edit in All projects" }));
+      expect(project.editInAllProjects).toHaveBeenCalledWith({
+        workflowId: FEATURE_DELIVERY_WORKFLOW_ID,
+      });
+    });
+
+    it("saves a role's extra instructions for the project only", async () => {
+      setup([reviewer]);
+      const project = scopeTo(undefined);
+      await using _screen = await render(<LibraryPage search={{ roleId: reviewer.id }} />);
+      await expect
+        .element(page.getByRole("textbox", { name: "Instructions", exact: true }))
+        .toHaveTextContent("Review the change");
+      await userEvent.fill(
+        page.getByRole("textbox", { name: "Extra instructions for neattake" }),
+        "Use pnpm",
+      );
+      await userEvent.click(page.getByRole("button", { name: "Save for neattake" }));
+      expect(project.write).toHaveBeenCalledWith({
+        roles: {
+          [reviewer.id]: {
+            modelSelection: null,
+            fallbackModelSelection: null,
+            extraInstructions: "Use pnpm",
+          },
+        },
+      });
+      expect(state.updateRole).not.toHaveBeenCalled();
+    });
+
+    it("marks an overridden role in the list and hides its on switch", async () => {
+      setup([reviewer]);
+      scopeTo({ roles: { [reviewer.id]: { extraInstructions: "Use pnpm" } } });
+      await using _screen = await render(<LibraryPage search={{}} />);
+      await expect.element(page.getByText("Reviewer")).toBeVisible();
+      await expect.element(page.getByLabelText("Overridden for this project")).toBeVisible();
+      await expect
+        .element(page.getByRole("switch", { name: "New features use Reviewer" }))
+        .not.toBeInTheDocument();
+    });
   });
 });

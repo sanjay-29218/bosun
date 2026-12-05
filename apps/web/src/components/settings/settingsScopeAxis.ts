@@ -165,3 +165,22 @@ export function selectSingleEnvironmentScope(
 export function machineOnlySearch(search: SettingsScopeSearch): SettingsScopeSearch {
   return search.machine ? { machine: search.machine } : {};
 }
+
+/** A capability a machine reports when a page takes a project axis there. */
+export type ProjectAxisCapability = "projectLibraryOverrides";
+
+/**
+ * Whether the page drops its project axis: always on a machine-only page, and on a page whose
+ * axis needs a capability the picked machine doesn't report. The project stays in the URL.
+ */
+export function settingsScopeIsMachineOnly(
+  pageMachineOnly: boolean,
+  capability: ProjectAxisCapability | undefined,
+  environments: readonly Pick<EnvironmentPresentation, "environmentId" | "serverConfig">[],
+  machine: string | undefined,
+): boolean {
+  if (pageMachineOnly) return true;
+  if (capability === undefined) return false;
+  const environment = environments.find((candidate) => candidate.environmentId === machine);
+  return environment?.serverConfig?.environment.capabilities[capability] !== true;
+}

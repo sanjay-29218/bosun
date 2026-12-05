@@ -434,6 +434,8 @@ export interface ChatComposerProps {
   startsFeature?: boolean | undefined;
   /** A new project thread can be started as a feature instead. */
   canStartFeature?: boolean | undefined;
+  /** The project a feature started from this draft runs in, for its default workflow. */
+  featureProjectId?: ProjectId | null | undefined;
   activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
   readPromptHistory: () => ComposerPromptHistory;
   forceExpandedOnMobile: boolean;
@@ -2892,6 +2894,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         getModelDisabledReason={getModelDisabledReason}
         startsFeature={props.startsFeature}
         canStartFeature={props.canStartFeature}
+        featureProjectId={props.featureProjectId ?? null}
       />
     </RuntimeModeLimitsTargetContext>
   );

@@ -14,6 +14,7 @@ import {
 import {
   type EnvironmentId,
   type ModelSelection,
+  type ProjectId,
   type ProviderDriverKind,
   type ProviderInstanceId,
   type RuntimeMode,
@@ -95,6 +96,7 @@ export function ComposerControlsBar(props: {
   startsFeature?: boolean | undefined;
   /** A new project thread can be started as a feature instead, from its Workflow picker. */
   canStartFeature?: boolean | undefined;
+  featureProjectId?: ProjectId | null | undefined;
 }) {
   const {
     environmentId,
@@ -281,6 +283,7 @@ export function ComposerControlsBar(props: {
           draftId={draftId}
           size={controlSize}
           startsFeature={props.startsFeature === true}
+          projectId={props.featureProjectId ?? null}
         />
       ) : null}
       {props.startsFeature ? null : (

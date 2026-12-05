@@ -6,6 +6,7 @@ import {
   type RoleConfig,
   type WorkflowConfig,
 } from "@t3tools/contracts";
+import { crewDefaultWorkflow } from "@t3tools/shared/projectCrew";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -22,6 +23,7 @@ import {
   MobileImportedOn,
   withUpdateDot,
 } from "./MobileLibraryImport";
+import type { MobileLibraryProject } from "./mobileLibraryProject";
 import { Action, useRun } from "./SettingsActions";
 
 interface WorkflowFields {
@@ -162,8 +164,71 @@ function Editor(props: {
   );
 }
 
+/** A workflow as a project sees it: shared by all projects, so read-only, and maybe its default. */
+function ProjectWorkflow(props: {
+  readonly workflow: WorkflowConfig;
+  readonly roles: ReadonlyArray<RoleConfig>;
+  readonly project: MobileLibraryProject;
+  readonly isDefault: boolean;
+  readonly overridden: boolean;
+  readonly busy: boolean;
+  readonly onChoose: (workflowId: string | null) => void;
+}) {
+  const gt = useGT();
+  const { workflow, project } = props;
+  const roleName = (id: string) => props.roles.find((role) => role.id === id)?.name ?? id;
+  const disabled = props.busy || !project.canWrite;
+  return (
+    <View className="gap-2 rounded-xl border border-border-subtle p-3">
+      <Text className="text-sm font-t3-medium text-foreground">{workflow.name}</Text>
+      <Text className="text-xs text-foreground-muted">
+        <T>Workflows apply to every project</T> <T>Choose All projects to edit.</T>
+      </Text>
+      {workflow.crewRoleIds.length === 0 ? null : (
+        <>
+          <Text className="text-xs text-foreground-muted">
+            <T>Crew the lead can hand work to</T>
+          </Text>
+          <Text className="text-sm text-foreground">
+            {workflow.crewRoleIds.map(roleName).join(", ")}
+          </Text>
+        </>
+      )}
+      <Text className="text-sm text-foreground-muted" selectable>
+        {workflow.instructions}
+      </Text>
+      <View className="flex-row flex-wrap items-center gap-2">
+        {props.isDefault ? (
+          <>
+            <Text className="text-xs font-t3-medium text-foreground">
+              {gt`Default for ${{ project: project.name }}`}
+            </Text>
+            {props.overridden ? (
+              <Action
+                label={gt`Use Feature delivery`}
+                disabled={disabled}
+                onPress={() => props.onChoose(null)}
+              />
+            ) : null}
+          </>
+        ) : (
+          <Action
+            label={gt`Make default for ${{ project: project.name }}`}
+            disabled={disabled}
+            onPress={() => props.onChoose(workflow.id)}
+          />
+        )}
+      </View>
+    </View>
+  );
+}
+
 /** An environment's workflows: the instructions a feature's lead follows, and its crew. */
-export function MobileWorkflowsPanel(props: { readonly environmentId: EnvironmentId }) {
+export function MobileWorkflowsPanel(props: {
+  readonly environmentId: EnvironmentId;
+  /** With a project picked, its default workflow instead of editing the workflows. */
+  readonly project?: MobileLibraryProject | null;
+}) {
   const gt = useGT();
   const { environmentId } = props;
   const workflowsQuery = useEnvironmentQuery(
@@ -178,6 +243,59 @@ export function MobileWorkflowsPanel(props: { readonly environmentId: Environmen
   const workflows = workflowsQuery.data ?? [];
   const roles = rolesQuery.data ?? [];
   const workflow = workflows.find((item) => item.id === workflowId) ?? null;
+  const project = props.project ?? null;
+  const projectDefault = project ? crewDefaultWorkflow(project.crew, workflows) : null;
+  const [saving, setSaving] = useState(false);
+  // A failed write is reported by the settings command itself.
+  const choose = (id: string | null) => {
+    if (!project) return;
+    setSaving(true);
+    void project.write({ defaultWorkflowId: id }).finally(() => setSaving(false));
+  };
+
+  if (project && projectDefault) {
+    return (
+      <View className="gap-3 p-4">
+        {workflowsQuery.error || rolesQuery.error ? (
+          <Text className="text-sm text-red-500">{workflowsQuery.error ?? rolesQuery.error}</Text>
+        ) : null}
+        {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
+        {projectDefault.missing ? (
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className="text-xs text-amber-600">
+              <T>Default workflow no longer exists. Using Feature delivery.</T>
+            </Text>
+            <Action
+              label={gt({ context: "clears a project's stale default workflow" })`Reset`}
+              disabled={saving || !project.canWrite}
+              onPress={() => choose(null)}
+            />
+          </View>
+        ) : null}
+        <View className="flex-row flex-wrap gap-2">
+          {workflows.map((item) => (
+            <Action
+              key={item.id}
+              label={item.name}
+              selected={workflowId === item.id}
+              onPress={() => setWorkflowId(item.id)}
+            />
+          ))}
+        </View>
+        {workflow ? (
+          <ProjectWorkflow
+            workflow={workflow}
+            roles={roles}
+            project={project}
+            isDefault={projectDefault.workflowId === workflow.id}
+            overridden={projectDefault.stored !== null && !projectDefault.missing}
+            busy={saving}
+            onChoose={choose}
+          />
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3 p-4">

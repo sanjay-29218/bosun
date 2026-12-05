@@ -15,6 +15,7 @@ import { useBotRailProjectKeys, useEnvironmentFilter } from "../../state/botRail
 import { useProjects } from "../../state/entities";
 import { featuresEnvironment } from "../../state/features";
 import { useEnvironmentQuery } from "../../state/query";
+import { environmentServerConfigsAtom } from "../../state/server";
 import { InstructionsEditor } from "../InstructionsEditor";
 import { Button } from "../ui/button";
 import {
@@ -110,8 +111,13 @@ function NewTodoDialog(props: {
   const starts = props.target.start === true;
   const startTodo = useStartTodo();
   const workflows = useEnvironmentWorkflows(project?.environmentId ?? null);
+  const serverConfigs = useAtomValue(environmentServerConfigsAtom);
   const workflow = project
-    ? pickWorkflow(workflows, { environmentId: project.environmentId, projectId: project.id })
+    ? pickWorkflow(
+        workflows,
+        { environmentId: project.environmentId, projectId: project.id },
+        serverConfigs.get(project.environmentId)?.settings,
+      )
     : null;
 
   const issues = useEnvironmentQuery(

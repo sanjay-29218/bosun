@@ -1,10 +1,17 @@
-import { FEATURE_DELIVERY_WORKFLOW_ID, type EnvironmentId } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import {
+  FEATURE_DELIVERY_WORKFLOW_ID,
+  type EnvironmentId,
+  type ProjectId,
+} from "@t3tools/contracts";
+import { resolveProjectDefaultWorkflowId } from "@t3tools/shared/projectCrew";
 import { useNavigate } from "@tanstack/react-router";
 import { LayersIcon, WorkflowIcon } from "lucide-react";
 
 import type { DraftId } from "../../composerDraftStore";
 import { useEnvironmentQuery } from "../../state/query";
 import { rolesEnvironment } from "../../state/roles";
+import { serverEnvironment } from "../../state/server";
 import {
   ComposerControl,
   ComposerControlIcon,
@@ -27,13 +34,14 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { useCrewDraftStore } from "./crewDraftStore";
 
 /**
- * The workflow a feature draft starts on: its pick, else Feature delivery. Null until the
- * environment's workflows load, when the server's default applies.
+ * The workflow a feature draft starts on: its pick, else the project's default, else Feature
+ * delivery. Null until the environment's workflows load, when the server's default applies.
  */
 export function useDraftWorkflow(
   environmentId: EnvironmentId,
   draftId: DraftId | null,
   enabled: boolean,
+  projectId: ProjectId | null,
 ) {
   const picked = useCrewDraftStore((state) =>
     draftId ? state.workflowByDraftId[draftId] : undefined,
@@ -41,8 +49,13 @@ export function useDraftWorkflow(
   const workflows =
     useEnvironmentQuery(enabled ? rolesEnvironment.workflows({ environmentId, input: {} }) : null)
       .data ?? [];
+  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
+  const projectDefault = settings
+    ? resolveProjectDefaultWorkflowId(settings, projectId, workflows)
+    : FEATURE_DELIVERY_WORKFLOW_ID;
   const workflow =
     workflows.find((candidate) => candidate.id === picked) ??
+    workflows.find((candidate) => candidate.id === projectDefault) ??
     workflows.find((candidate) => candidate.id === FEATURE_DELIVERY_WORKFLOW_ID) ??
     null;
   return { workflows, workflow };
@@ -57,12 +70,18 @@ const PLAIN_THREAD = "";
 export function ComposerWorkflowPicker(props: {
   readonly environmentId: EnvironmentId;
   readonly draftId: DraftId;
+  readonly projectId: ProjectId | null;
   readonly size: ComposerControlSize;
   readonly startsFeature: boolean;
 }) {
   const navigate = useNavigate();
   const menuProps = useComposerMenuProps();
-  const { workflows, workflow } = useDraftWorkflow(props.environmentId, props.draftId, true);
+  const { workflows, workflow } = useDraftWorkflow(
+    props.environmentId,
+    props.draftId,
+    true,
+    props.projectId,
+  );
   const setFeatureDraft = useCrewDraftStore((state) => state.setFeatureDraft);
   const setWorkflow = useCrewDraftStore((state) => state.setWorkflow);
   const label = workflow?.name ?? "Feature delivery";

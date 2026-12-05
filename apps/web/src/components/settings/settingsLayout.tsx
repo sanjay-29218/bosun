@@ -316,6 +316,7 @@ export function SettingsRow({
   description,
   status,
   resetAction,
+  inheritance: inheritanceMarker,
   onResetOverride,
   control,
   serverScoped = false,
@@ -332,6 +333,8 @@ export function SettingsRow({
   description?: ReactNode;
   status?: ReactNode;
   resetAction?: ReactNode;
+  /** A marker of where the value comes from, for rows whose value isn't a server setting. */
+  inheritance?: ReactNode;
   onResetOverride?: () => void;
   control?: ReactNode;
   serverScoped?: boolean;
@@ -501,8 +504,9 @@ export function SettingsRow({
           : customized
             ? { state: "environment", summary: gt`Set on the environment` }
             : { state: "default", summary: gt`Built-in default` };
+  const settingInheritance = context !== null && serverScoped && settingKeys.length > 0;
   const renderedInheritance =
-    context && serverScoped && settingKeys.length > 0 ? (
+    context && settingInheritance ? (
       <SettingInheritance
         state={inheritance.state}
         summary={inheritance.summary}
@@ -517,7 +521,9 @@ export function SettingsRow({
             }
           : {})}
       />
-    ) : null;
+    ) : (
+      (inheritanceMarker ?? null)
+    );
   const renderedStatus = status;
 
   return (
@@ -546,7 +552,8 @@ export function SettingsRow({
                 className={cn(
                   "inline-flex h-5 w-5 shrink-0 items-center justify-center",
                   // Values set right here explain nothing new, so their marker waits for hover or focus.
-                  (inheritance.state === "default" || inheritance.state === "environment") &&
+                  settingInheritance &&
+                    (inheritance.state === "default" || inheritance.state === "environment") &&
                     overridingProjects.length === 0 &&
                     "opacity-0 group-hover/settings-row:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100",
                 )}

@@ -23,6 +23,7 @@ import {
   MobileImportedOn,
   withUpdateDot,
 } from "./MobileLibraryImport";
+import type { MobileLibraryProject } from "./mobileLibraryProject";
 import { Action, useRun } from "./SettingsActions";
 
 /** Two inputs as one model choice; both empty is none. */
@@ -42,6 +43,151 @@ const modelFrom = (
           ? { options: previous.options }
           : {}),
       };
+
+const sameModel = (left: ModelSelection | null, right: ModelSelection | null) =>
+  left?.instanceId === right?.instanceId && left?.model === right?.model;
+
+/** Says a field is overridden for this project, with a way back to the role's own value. */
+function OverriddenNote(props: { readonly onReset: () => void; readonly disabled: boolean }) {
+  const gt = useGT();
+  return (
+    <View className="flex-row flex-wrap items-center gap-2">
+      <Text className="text-xs text-primary">
+        <T>Overridden for this project</T>
+      </Text>
+      <Action
+        label={gt`Use machine-wide value`}
+        disabled={props.disabled}
+        onPress={props.onReset}
+      />
+    </View>
+  );
+}
+
+/**
+ * A role as one project runs it on this machine: its models and extra instructions, saved as
+ * the project's overrides. The role itself is shared by every project, so it's read-only here.
+ */
+function ProjectRoleEditor(props: {
+  readonly role: RoleConfig;
+  readonly project: MobileLibraryProject;
+}) {
+  const gt = useGT();
+  const { role, project } = props;
+  const saved = project.crew?.roles?.[role.id];
+  const savedModel = saved?.modelSelection ?? role.modelSelection;
+  const savedFallback = saved?.fallbackModelSelection ?? role.fallbackModelSelection;
+  const [instanceId, setInstanceId] = useState<string>(savedModel.instanceId);
+  const [model, setModel] = useState(savedModel.model);
+  const [fallbackInstanceId, setFallbackInstanceId] = useState<string>(
+    savedFallback?.instanceId ?? "",
+  );
+  const [fallbackModel, setFallbackModel] = useState(savedFallback?.model ?? "");
+  const [extra, setExtra] = useState(saved?.extraInstructions ?? "");
+  const [saving, setSaving] = useState(false);
+  // The role's own value stores nothing; empty model inputs mean the same.
+  const modelNow = modelFrom(instanceId, model, savedModel);
+  const modelOverride =
+    modelNow === null || sameModel(modelNow, role.modelSelection) ? null : modelNow;
+  const fallbackNow = modelFrom(fallbackInstanceId, fallbackModel, savedFallback);
+  const fallbackOverride =
+    fallbackNow === null || sameModel(fallbackNow, role.fallbackModelSelection)
+      ? null
+      : fallbackNow;
+  const edited =
+    !sameModel(modelOverride, saved?.modelSelection ?? null) ||
+    !sameModel(fallbackOverride, saved?.fallbackModelSelection ?? null) ||
+    extra.trim() !== (saved?.extraInstructions ?? "");
+  const disabled = saving || !project.canWrite;
+
+  return (
+    <View className="gap-2 rounded-xl border border-border-subtle p-3">
+      <Text className="text-sm font-t3-medium text-foreground">{role.name}</Text>
+      <Text className="text-xs text-foreground-muted">
+        <T>Shared by all projects. Choose All projects to edit.</T>
+      </Text>
+      <Text className="text-sm text-foreground-muted" selectable>
+        {role.instructions}
+      </Text>
+      <AppTextInput
+        accessibilityLabel={gt`Role provider instance`}
+        placeholder={gt`Provider instance`}
+        value={instanceId}
+        onChangeText={setInstanceId}
+        editable={!disabled}
+      />
+      <AppTextInput
+        accessibilityLabel={gt`Role model`}
+        placeholder={gt`Model`}
+        value={model}
+        onChangeText={setModel}
+        editable={!disabled}
+      />
+      {modelOverride ? (
+        <OverriddenNote
+          disabled={disabled}
+          onReset={() => {
+            setInstanceId(role.modelSelection.instanceId);
+            setModel(role.modelSelection.model);
+          }}
+        />
+      ) : null}
+      <AppTextInput
+        accessibilityLabel={gt`Fallback provider instance`}
+        placeholder={gt`Settings fallback`}
+        value={fallbackInstanceId}
+        onChangeText={setFallbackInstanceId}
+        editable={!disabled}
+      />
+      <AppTextInput
+        accessibilityLabel={gt`Fallback model`}
+        placeholder={gt`Settings fallback`}
+        value={fallbackModel}
+        onChangeText={setFallbackModel}
+        editable={!disabled}
+      />
+      {fallbackOverride ? (
+        <OverriddenNote
+          disabled={disabled}
+          onReset={() => {
+            setFallbackInstanceId(role.fallbackModelSelection?.instanceId ?? "");
+            setFallbackModel(role.fallbackModelSelection?.model ?? "");
+          }}
+        />
+      ) : null}
+      <AppTextInput
+        accessibilityLabel={gt`Extra instructions for ${{ project: project.name }}`}
+        placeholder={gt`Added after the role's instructions, only in this project`}
+        value={extra}
+        onChangeText={setExtra}
+        maxLength={16000}
+        multiline
+        textAlignVertical="top"
+        className="min-h-20"
+        editable={!disabled}
+      />
+      {extra.trim() ? <OverriddenNote disabled={disabled} onReset={() => setExtra("")} /> : null}
+      <Action
+        label={gt`Save for ${{ project: project.name }}`}
+        disabled={!edited || disabled}
+        onPress={() => {
+          setSaving(true);
+          void project
+            .write({
+              roles: {
+                [role.id]: {
+                  modelSelection: modelOverride,
+                  fallbackModelSelection: fallbackOverride,
+                  extraInstructions: extra.trim() || null,
+                },
+              },
+            })
+            .finally(() => setSaving(false));
+        }}
+      />
+    </View>
+  );
+}
 
 function Editor(props: {
   readonly environmentId: EnvironmentId;
@@ -210,6 +356,8 @@ export function MobileRolesPanel(props: {
   readonly environmentId: EnvironmentId;
   /** The model new roles and the starter set default to. */
   readonly modelSelection: ModelSelection | null;
+  /** With a project picked, how it runs each role instead of editing the roles. */
+  readonly project?: MobileLibraryProject | null;
 }) {
   const gt = useGT();
   const { environmentId } = props;
@@ -223,6 +371,37 @@ export function MobileRolesPanel(props: {
   const needsStarter =
     rolesQuery.data !== null && !roles.some((role) => role.id === PLANNER_ROLE_ID);
   const role = roles.find((item) => item.id === roleId) ?? null;
+  const project = props.project ?? null;
+
+  if (project) {
+    return (
+      <View className="gap-3 p-4">
+        {rolesQuery.error ? <Text className="text-sm text-red-500">{rolesQuery.error}</Text> : null}
+        {roles.length === 0 && rolesQuery.data !== null ? (
+          <Text className="text-xs text-foreground-muted">
+            <T>Choose All projects to add one.</T>
+          </Text>
+        ) : null}
+        <View className="flex-row flex-wrap gap-2">
+          {roles.map((item) => (
+            <Action
+              key={item.id}
+              label={item.name}
+              selected={roleId === item.id}
+              onPress={() => setRoleId(item.id)}
+            />
+          ))}
+        </View>
+        {role ? (
+          <ProjectRoleEditor
+            key={`${role.id}:${role.revision}:${JSON.stringify(project.crew?.roles?.[role.id] ?? null)}`}
+            role={role}
+            project={project}
+          />
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3 p-4">
