@@ -8,6 +8,7 @@ import {
   type ModelSelection,
   type ProjectId,
 } from "@t3tools/contracts";
+import { projectRoleDraftChange } from "@t3tools/client-runtime/project-crew-overrides";
 import { extraInstructionsRoom } from "@t3tools/shared/projectCrew";
 import { T, useGT, Var } from "gt-react-native";
 import { useState } from "react";
@@ -78,13 +79,21 @@ function ProjectRoleEditor(props: {
   const saved = project.crew?.roles?.[role.id];
   const savedModel = saved?.modelSelection ?? role.modelSelection;
   const savedFallback = saved?.fallbackModelSelection ?? role.fallbackModelSelection;
-  const [instanceId, setInstanceId] = useState<string>(savedModel.instanceId);
-  const [model, setModel] = useState(savedModel.model);
-  const [fallbackInstanceId, setFallbackInstanceId] = useState<string>(
-    savedFallback?.instanceId ?? "",
-  );
-  const [fallbackModel, setFallbackModel] = useState(savedFallback?.model ?? "");
-  const [extra, setExtra] = useState(saved?.extraInstructions ?? "");
+  // Each input follows what's stored until the person edits it, so a late or outside change
+  // still shows and Save never sends a field they didn't touch.
+  const [inputs, setInputs] = useState<{
+    readonly instanceId?: string;
+    readonly model?: string;
+    readonly fallbackInstanceId?: string;
+    readonly fallbackModel?: string;
+    readonly extra?: string;
+  }>({});
+  const edit = (fields: typeof inputs) => setInputs((current) => ({ ...current, ...fields }));
+  const instanceId = inputs.instanceId ?? savedModel.instanceId;
+  const model = inputs.model ?? savedModel.model;
+  const fallbackInstanceId = inputs.fallbackInstanceId ?? savedFallback?.instanceId ?? "";
+  const fallbackModel = inputs.fallbackModel ?? savedFallback?.model ?? "";
+  const extra = inputs.extra ?? saved?.extraInstructions ?? "";
   const [saving, setSaving] = useState(false);
   // The role's own value stores nothing; empty model inputs mean the same.
   const modelNow = modelFrom(instanceId, model, savedModel);
@@ -95,10 +104,16 @@ function ProjectRoleEditor(props: {
     fallbackNow === null || sameModel(fallbackNow, role.fallbackModelSelection)
       ? null
       : fallbackNow;
-  const edited =
-    !sameModel(modelOverride, saved?.modelSelection ?? null) ||
-    !sameModel(fallbackOverride, saved?.fallbackModelSelection ?? null) ||
-    extra.trim() !== (saved?.extraInstructions ?? "");
+  const change = projectRoleDraftChange(saved, {
+    ...(inputs.instanceId === undefined && inputs.model === undefined
+      ? {}
+      : { modelSelection: modelOverride }),
+    ...(inputs.fallbackInstanceId === undefined && inputs.fallbackModel === undefined
+      ? {}
+      : { fallbackModelSelection: fallbackOverride }),
+    ...(inputs.extra === undefined ? {} : { extraInstructions: inputs.extra }),
+  });
+  const edited = change !== null;
   const disabled = saving || !project.canWrite;
   // Members hold 16,000 characters, so the extra ones get what the role's own leave.
   const room = extraInstructionsRoom(role.instructions);
@@ -117,53 +132,54 @@ function ProjectRoleEditor(props: {
         accessibilityLabel={gt`Role provider instance`}
         placeholder={gt`Provider instance`}
         value={instanceId}
-        onChangeText={setInstanceId}
+        onChangeText={(next) => edit({ instanceId: next })}
         editable={!disabled}
       />
       <AppTextInput
         accessibilityLabel={gt`Role model`}
         placeholder={gt`Model`}
         value={model}
-        onChangeText={setModel}
+        onChangeText={(next) => edit({ model: next })}
         editable={!disabled}
       />
       {modelOverride ? (
         <OverriddenNote
           disabled={disabled}
-          onReset={() => {
-            setInstanceId(role.modelSelection.instanceId);
-            setModel(role.modelSelection.model);
-          }}
+          onReset={() =>
+            edit({ instanceId: role.modelSelection.instanceId, model: role.modelSelection.model })
+          }
         />
       ) : null}
       <AppTextInput
         accessibilityLabel={gt`Fallback provider instance`}
         placeholder={gt`Settings fallback`}
         value={fallbackInstanceId}
-        onChangeText={setFallbackInstanceId}
+        onChangeText={(next) => edit({ fallbackInstanceId: next })}
         editable={!disabled}
       />
       <AppTextInput
         accessibilityLabel={gt`Fallback model`}
         placeholder={gt`Settings fallback`}
         value={fallbackModel}
-        onChangeText={setFallbackModel}
+        onChangeText={(next) => edit({ fallbackModel: next })}
         editable={!disabled}
       />
       {fallbackOverride ? (
         <OverriddenNote
           disabled={disabled}
-          onReset={() => {
-            setFallbackInstanceId(role.fallbackModelSelection?.instanceId ?? "");
-            setFallbackModel(role.fallbackModelSelection?.model ?? "");
-          }}
+          onReset={() =>
+            edit({
+              fallbackInstanceId: role.fallbackModelSelection?.instanceId ?? "",
+              fallbackModel: role.fallbackModelSelection?.model ?? "",
+            })
+          }
         />
       ) : null}
       <AppTextInput
         accessibilityLabel={gt`Extra instructions for ${{ project: project.name }}`}
         placeholder={gt`Added after the role's instructions, only in this project`}
         value={extra}
-        onChangeText={setExtra}
+        onChangeText={(next) => edit({ extra: next })}
         maxLength={Math.max(room, extra.length)}
         multiline
         textAlignVertical="top"
@@ -177,22 +193,19 @@ function ProjectRoleEditor(props: {
           ? gt`The role's own instructions grew. Shorten these to ${{ limit: room.toLocaleString() }} characters to save.`
           : gt`Up to ${{ limit: room.toLocaleString() }} characters, since the role's own instructions use the rest.`}
       </Text>
-      {extra.trim() ? <OverriddenNote disabled={disabled} onReset={() => setExtra("")} /> : null}
+      {extra.trim() ? (
+        <OverriddenNote disabled={disabled} onReset={() => edit({ extra: "" })} />
+      ) : null}
       <Action
         label={gt`Save for ${{ project: project.name }}`}
         disabled={!edited || disabled || tooLong}
         onPress={() => {
+          if (change === null) return;
           setSaving(true);
           void project
-            .write({
-              roles: {
-                [role.id]: {
-                  modelSelection: modelOverride,
-                  fallbackModelSelection: fallbackOverride,
-                  extraInstructions: extra.trim() || null,
-                },
-              },
-            })
+            .write({ roles: { [role.id]: change } })
+            // Saved fields go back to following the stored value, which now holds them.
+            .then((ok) => ok && setInputs({}))
             .finally(() => setSaving(false));
         }}
       />
@@ -404,11 +417,7 @@ export function MobileRolesPanel(props: {
           ))}
         </View>
         {role ? (
-          <ProjectRoleEditor
-            key={`${role.id}:${role.revision}:${JSON.stringify(project.crew?.roles?.[role.id] ?? null)}`}
-            role={role}
-            project={project}
-          />
+          <ProjectRoleEditor key={`${role.id}:${role.revision}`} role={role} project={project} />
         ) : null}
       </View>
     );

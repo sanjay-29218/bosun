@@ -2,6 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ModelSelection, RoleConfig } from "@t3tools/contracts";
 import { extraInstructionsRoom } from "@t3tools/shared/projectCrew";
 import { modelDisplayName } from "@t3tools/shared/usageLimits";
+import {
+  projectRoleDraftChange,
+  type ProjectRoleDraft,
+} from "@t3tools/client-runtime/project-crew-overrides";
 import { useGT } from "gt-react";
 import { useState } from "react";
 
@@ -40,15 +44,21 @@ export function ProjectRoleEditorForm({
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
   const saved = project.crew?.roles?.[role.id];
   const projectId = project.ids[0] ?? null;
+  // Each field follows what's stored until the person edits it, so a late or outside change
+  // still shows and Save never sends a field they didn't touch.
+  const [draft, setDraft] = useState<ProjectRoleDraft>({});
+  const edit = (fields: ProjectRoleDraft) => setDraft((current) => ({ ...current, ...fields }));
   // Null inherits the role's own value; choosing that value again stores nothing.
-  const [model, setModel] = useState(saved?.modelSelection ?? null);
-  const [fallback, setFallback] = useState(saved?.fallbackModelSelection ?? null);
-  const [extra, setExtra] = useState(saved?.extraInstructions ?? "");
+  const model =
+    draft.modelSelection === undefined ? (saved?.modelSelection ?? null) : draft.modelSelection;
+  const fallback =
+    draft.fallbackModelSelection === undefined
+      ? (saved?.fallbackModelSelection ?? null)
+      : draft.fallbackModelSelection;
+  const extra = draft.extraInstructions ?? saved?.extraInstructions ?? "";
+  const change = projectRoleDraftChange(saved, draft);
+  const edited = change !== null;
   const [saving, setSaving] = useState(false);
-  const edited =
-    !sameModel(model, saved?.modelSelection ?? null) ||
-    !sameModel(fallback, saved?.fallbackModelSelection ?? null) ||
-    extra.trim() !== (saved?.extraInstructions ?? "");
   const disabled = saving || !project.canWrite;
   // Members hold 16,000 characters, so the extra ones get what the role's own leave.
   const room = extraInstructionsRoom(role.instructions);
@@ -61,17 +71,10 @@ export function ProjectRoleEditorForm({
   });
 
   const submit = async () => {
-    if (!edited || disabled || tooLong) return;
+    if (change === null || disabled || tooLong) return;
     setSaving(true);
-    await project.write({
-      roles: {
-        [role.id]: {
-          modelSelection: model,
-          fallbackModelSelection: fallback,
-          extraInstructions: extra.trim() || null,
-        },
-      },
-    });
+    // Saved fields go back to following the stored value, which now holds them.
+    if (await project.write({ roles: { [role.id]: change } })) setDraft({});
     setSaving(false);
   };
 
@@ -126,7 +129,7 @@ export function ProjectRoleEditorForm({
               accessory={
                 extra.trim() === "" ? null : (
                   <>
-                    {reset(() => setExtra(""))}
+                    {reset(() => edit({ extraInstructions: "" }))}
                     <LibraryOverrideMarker
                       overridden
                       projectValue={extra.trim()}
@@ -145,7 +148,7 @@ export function ProjectRoleEditorForm({
                 size="md"
                 disabled={disabled}
                 placeholder={gt`Added after the role's instructions, only in this project`}
-                onChange={setExtra}
+                onChange={(next) => edit({ extraInstructions: next })}
               />
             </EditorField>
           </div>
@@ -156,7 +159,7 @@ export function ProjectRoleEditorForm({
           <SettingsRow
             title={gt`Model`}
             description={gt`Model, reasoning and speed for this role's threads. They get every tool, with full access.`}
-            resetAction={model === null ? null : reset(() => setModel(null))}
+            resetAction={model === null ? null : reset(() => edit({ modelSelection: null }))}
             inheritance={
               <LibraryOverrideMarker
                 overridden={model !== null}
@@ -171,7 +174,9 @@ export function ProjectRoleEditorForm({
                 projectId={projectId}
                 selection={effectiveModel}
                 disabled={disabled}
-                onChange={(next) => setModel(sameModel(next, role.modelSelection) ? null : next)}
+                onChange={(next) =>
+                  edit({ modelSelection: sameModel(next, role.modelSelection) ? null : next })
+                }
               />
             }
           />
@@ -182,12 +187,13 @@ export function ProjectRoleEditorForm({
             roleModel={effectiveModel}
             disabled={disabled}
             onChange={(next) =>
-              setFallback(
-                next === null || sameModel(next, role.fallbackModelSelection) ? null : next,
-              )
+              edit({
+                fallbackModelSelection:
+                  next === null || sameModel(next, role.fallbackModelSelection) ? null : next,
+              })
             }
             projectOverride={{
-              reset: fallback === null ? null : reset(() => setFallback(null)),
+              reset: fallback === null ? null : reset(() => edit({ fallbackModelSelection: null })),
               marker: (
                 <LibraryOverrideMarker
                   overridden={fallback !== null}

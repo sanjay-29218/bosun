@@ -1,7 +1,7 @@
 import { DEFAULT_SERVER_SETTINGS, ProjectId, ProviderInstanceId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildProjectCrewOverridePatch } from "./projectCrewOverrides.ts";
+import { buildProjectCrewOverridePatch, projectRoleDraftChange } from "./projectCrewOverrides.ts";
 
 const projectId = ProjectId.make("project-a");
 const siblingId = ProjectId.make("project-a-checkout");
@@ -42,5 +42,31 @@ describe("buildProjectCrewOverridePatch", () => {
     expect(
       buildProjectCrewOverridePatch(settings, [projectId, siblingId], { defaultWorkflowId: null }),
     ).toEqual({ [projectId]: null, [siblingId]: { defaultAutoPull: true, crew: {} } });
+  });
+});
+
+describe("projectRoleDraftChange", () => {
+  const opus = { instanceId: ProviderInstanceId.make("claude"), model: "opus" };
+  const saved = { modelSelection: haiku, extraInstructions: "Use pnpm" };
+
+  it("sends only touched fields that differ, so untouched ones keep what's stored", () => {
+    expect(projectRoleDraftChange(saved, {})).toBeNull();
+    // Touched back to the stored value is no change.
+    expect(
+      projectRoleDraftChange(saved, { modelSelection: haiku, extraInstructions: " Use pnpm " }),
+    ).toBeNull();
+    expect(projectRoleDraftChange(saved, { modelSelection: opus })).toEqual({
+      modelSelection: opus,
+    });
+    // Resetting one field clears only that one.
+    expect(projectRoleDraftChange(saved, { extraInstructions: "" })).toEqual({
+      extraInstructions: null,
+    });
+    expect(projectRoleDraftChange(saved, { modelSelection: null })).toEqual({
+      modelSelection: null,
+    });
+    expect(projectRoleDraftChange(undefined, { fallbackModelSelection: opus })).toEqual({
+      fallbackModelSelection: opus,
+    });
   });
 });

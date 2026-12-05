@@ -375,6 +375,12 @@ describe("LibraryPage", () => {
       name: "Epic",
       revision: 1,
     };
+    // One of the badge's two labels shows, whichever the width picks.
+    const badgeShows = () =>
+      page
+        .getByText(/^Default( for neattake)?$/)
+        .elements()
+        .some((element) => element.checkVisibility());
     function scopeTo(crew: LibraryProject["crew"]) {
       const project: LibraryProject = {
         ids: ["project:neattake" as LibraryProject["ids"][number]],
@@ -394,6 +400,7 @@ describe("LibraryPage", () => {
       await using screen = await render(<LibraryPage search={{}} />);
       // Narrow rows show the badge as "Default", so the full label may be hidden.
       await expect.element(page.getByText("Default for neattake")).toBeInTheDocument();
+      expect(badgeShows()).toBe(true);
       await expect
         .element(page.getByRole("button", { name: "New workflow" }))
         .not.toBeInTheDocument();
@@ -415,6 +422,7 @@ describe("LibraryPage", () => {
       await using _screen = await render(<LibraryPage search={{}} />);
       // Narrow rows show the badge as "Default", so the full label may be hidden.
       await expect.element(page.getByText("Default for neattake")).toBeInTheDocument();
+      expect(badgeShows()).toBe(true);
       await userEvent.click(page.getByRole("button", { name: "Reset" }));
       expect(project.write).toHaveBeenCalledWith({ defaultWorkflowId: null });
     });
@@ -454,16 +462,38 @@ describe("LibraryPage", () => {
         "Use pnpm",
       );
       await userEvent.click(page.getByRole("button", { name: "Save for neattake" }));
+      // Only the field typed in; the models keep whatever is stored.
       expect(project.write).toHaveBeenCalledWith({
-        roles: {
-          [reviewer.id]: {
-            modelSelection: null,
-            fallbackModelSelection: null,
-            extraInstructions: "Use pnpm",
-          },
-        },
+        roles: { [reviewer.id]: { extraInstructions: "Use pnpm" } },
       });
       expect(state.updateRole).not.toHaveBeenCalled();
+    });
+
+    it("follows an override that loads late, and saves only the field reset", async () => {
+      setup([reviewer]);
+      scopeTo(undefined);
+      await using screen = await render(<LibraryPage search={{ roleId: reviewer.id }} />);
+      const extra = page.getByRole("textbox", { name: "Extra instructions for neattake" });
+      await expect.element(extra).toHaveTextContent("");
+
+      // The same editor, not a new one, picks up the stored override.
+      const opus = { instanceId: ProviderInstanceId.make("claude"), model: "opus" };
+      scopeTo({
+        roles: { [reviewer.id]: { modelSelection: opus, extraInstructions: "Use pnpm" } },
+      });
+      await screen.rerender(<LibraryPage search={{ roleId: reviewer.id }} />);
+      await expect.element(extra).toHaveTextContent("Use pnpm");
+      const save = page.getByRole("button", { name: "Save for neattake" });
+      await expect.element(save).toBeDisabled();
+
+      await userEvent.click(
+        page.getByRole("button", { name: "Reset to the machine-wide value" }).first(),
+      );
+      await expect.element(extra).toHaveTextContent("");
+      await userEvent.click(save);
+      expect(state.project?.write).toHaveBeenCalledWith({
+        roles: { [reviewer.id]: { extraInstructions: null } },
+      });
     });
 
     it("shows a role's override saved elsewhere instead of overwriting it", async () => {
