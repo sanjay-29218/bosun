@@ -213,7 +213,13 @@ const WorkflowRow = memo(function WorkflowRow({
       {projectDefault === null ? null : isDefault ? (
         <span className="relative flex shrink-0 items-center gap-1">
           <Badge variant="outline" size="sm">
-            {gt`Default for ${{ project: projectDefault.name }}`}
+            {/* Narrow rows keep room for the workflow's name; the scope already names the project. */}
+            <span className="sm:hidden">{gt({
+              context: "marks the default choice",
+            })`Default`}</span>
+            <span className="hidden sm:inline">
+              {gt`Default for ${{ project: projectDefault.name }}`}
+            </span>
           </Badge>
           {projectDefault.overridden ? (
             <>

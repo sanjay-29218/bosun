@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { hasUnsavedChanges } from "../../hooks/useUnsavedChangesGuard";
 import { render } from "../../../test/render";
 import { LibraryPage } from "./LibraryPage";
 import type { LibraryProject } from "./libraryProjectScope";
@@ -391,7 +392,8 @@ describe("LibraryPage", () => {
       setup([reviewer], [featureDelivery, epic]);
       const project = scopeTo(undefined);
       await using screen = await render(<LibraryPage search={{}} />);
-      await expect.element(page.getByText("Default for neattake")).toBeVisible();
+      // Narrow rows show the badge as "Default", so the full label may be hidden.
+      await expect.element(page.getByText("Default for neattake")).toBeInTheDocument();
       await expect
         .element(page.getByRole("button", { name: "New workflow" }))
         .not.toBeInTheDocument();
@@ -411,13 +413,14 @@ describe("LibraryPage", () => {
       setup([reviewer], [featureDelivery]);
       const project = scopeTo({ defaultWorkflowId: epic.id });
       await using _screen = await render(<LibraryPage search={{}} />);
-      await expect.element(page.getByText("Default for neattake")).toBeVisible();
+      // Narrow rows show the badge as "Default", so the full label may be hidden.
+      await expect.element(page.getByText("Default for neattake")).toBeInTheDocument();
       await userEvent.click(page.getByRole("button", { name: "Reset" }));
       expect(project.write).toHaveBeenCalledWith({ defaultWorkflowId: null });
     });
 
     it("opens a workflow read-only, with a way to edit it for all projects", async () => {
-      setup([reviewer], [featureDelivery]);
+      setup([reviewer, designer], [featureDelivery]);
       const project = scopeTo(undefined);
       await using _screen = await render(
         <LibraryPage search={{ workflowId: FEATURE_DELIVERY_WORKFLOW_ID }} />,
@@ -426,6 +429,13 @@ describe("LibraryPage", () => {
       await expect
         .element(page.getByRole("button", { name: "Save workflow" }))
         .not.toBeInTheDocument();
+      // The crew can't change either; the checkboxes aren't inputs a disabled fieldset reaches.
+      const designerBox = page.getByRole("checkbox", { name: "Designer" });
+      await expect.element(designerBox).toBeDisabled();
+      await userEvent.click(designerBox, { force: true });
+      await expect.element(designerBox).not.toBeChecked();
+      await expect.element(page.getByText("Crew · 1")).toBeVisible();
+      expect(hasUnsavedChanges()).toBe(false);
       await userEvent.click(page.getByRole("button", { name: "Edit in All projects" }));
       expect(project.editInAllProjects).toHaveBeenCalledWith({
         workflowId: FEATURE_DELIVERY_WORKFLOW_ID,

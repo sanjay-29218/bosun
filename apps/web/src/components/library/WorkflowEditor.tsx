@@ -93,7 +93,7 @@ export function WorkflowEditorForm({
   const crewOptions = roles.filter((role) => pickable(role, crewRoleIds.includes(role.id)));
 
   useUnsavedChangesGuard({
-    unsaved: edited,
+    unsaved: edited && !readOnly,
     saving: busy,
     message: gt`Leave without saving this workflow?`,
   });
@@ -221,12 +221,15 @@ export function WorkflowEditorForm({
                     <label
                       key={role.id}
                       className={cn(
-                        "flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-accent",
+                        "flex items-center gap-2.5 rounded-md px-2.5 py-2",
+                        readOnly ? null : "cursor-pointer hover:bg-accent",
                         checked && "bg-accent/60",
                       )}
                     >
                       <Checkbox
                         checked={checked}
+                        // A disabled fieldset doesn't reach this checkbox, which isn't an input.
+                        disabled={busy || !canEdit || readOnly}
                         onCheckedChange={(next) =>
                           setCrewRoleIds((current) =>
                             next === true

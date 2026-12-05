@@ -201,7 +201,7 @@ describe("new thread model fallback", () => {
       const input = { ...defaults, roleFallbackSelection: roleFallback, providers };
       const resolved = resolveNewThreadModelSelection(input);
       expect(noRunnableModelText({ ...input, selection, blocked: resolved.blocked! })).toBe(
-        "gpt-6.1-sol (codex) can't run: Codex isn't signed in here. Its role's fallback model, grok-5 (grok), can't run either: Grok isn't signed in here. The Settings fallback model, claude-fable-5-1 (claude), can't run either: Claude isn't signed in here.",
+        "gpt-6.1-sol (codex) can't run: Codex isn't signed in here. Its role's fallback model, grok-5 (grok), can't run either: Grok Build (legacy ACP) isn't signed in here. The Settings fallback model, claude-fable-5-1 (claude), can't run either: Claude isn't signed in here.",
       );
     });
   });
