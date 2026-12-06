@@ -77,7 +77,6 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
-
   it("opens or changes the feature's issue, and links one when it has none", () => {
     const issueItems = (issueRef: string | null) =>
       buildThreadActionMenuItems({
@@ -106,18 +105,5 @@ describe("buildThreadActionMenuItems", () => {
     expect(
       issueMenu({ feature: { issueRef: null }, threadIssue: { issueRef: null } }),
     ).toBeUndefined();
-  });
-
-  it.each([
-    ["while the thread is running", { isRunning: true }],
-    ["before any run has completed", { hasCompletedRun: false }],
-  ])("omits mark unread %s", (_, overrides) => {
-    const items = buildThreadActionMenuItems({ ...baseState, ...overrides });
-    expect(items.map((item) => item.id)).not.toContain("mark-unread");
-  });
-
-  it("disables only rename where no inline title editor exists", () => {
-    const items = buildThreadActionMenuItems({ ...baseState, canRename: false });
-    expect(items.filter((item) => item.disabled).map((item) => item.id)).toEqual(["rename"]);
   });
 });

@@ -150,7 +150,9 @@ function SettingsContentLayout() {
   const pathname = useRenderedSettingsPathname();
   const { search, environment } = useSettingsScope();
   const contentScopeKey =
-    pathname === "/settings/diagnostics" || pathname === "/settings/providers"
+    pathname === "/settings/diagnostics" ||
+    pathname === "/settings/providers" ||
+    pathname === "/settings/tools"
       ? environment?.environmentId
       : JSON.stringify(search);
   const [restoreSignal, setRestoreSignal] = useState(0);
@@ -189,6 +191,7 @@ function SettingsContentLayout() {
 const SINGLE_ENVIRONMENT_PATHS: ReadonlySet<string> = new Set([
   "/settings/providers",
   "/settings/secrets",
+  "/settings/tools",
   ...MACHINE_RECORD_PATHS,
 ]);
 

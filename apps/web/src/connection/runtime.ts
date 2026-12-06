@@ -40,6 +40,7 @@ const layerProvidedClientConnection = layerSnapshotLoader.pipe(
       hostPressure: true,
       usageLimitsCommand: true,
       crewRevisions: true,
+      modelCapabilityProfiles: true,
     }),
   ),
   Layer.provideMerge(

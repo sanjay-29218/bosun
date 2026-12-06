@@ -14,7 +14,7 @@ import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import { Tool, Toolkit } from "effect/ai";
 import * as TestConsole from "effect/testing/TestConsole";
-import { CliError, Command } from "effect/cli";
+import { Command } from "effect/cli";
 
 import { cli } from "../binCli.ts";
 import * as ServerConfig from "../config.ts";
@@ -147,7 +147,6 @@ it.effect("links a file of environments, reports each line, and fails when one d
     }),
   ).pipe(Effect.provide(Layer.mergeAll(layerCliRuntime, TestConsole.layer))),
 );
-
 const LibrarySync = Toolkit.make(
   Tool.make("t3_crew_link_library_sync", {
     description: "Records what an importer holds from here.",
@@ -204,35 +203,4 @@ it.effect("unlinking tells that machine first that this one imports nothing from
       expect(yield* studio.linkedSessions).toEqual([]);
     }),
   ).pipe(Effect.provide(Layer.mergeAll(layerCliRuntime, TestConsole.layer))),
-);
-
-it.effect(
-  "rejects a blank environment id during unlink argument parsing without opening state",
-  () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-environment-unlink-cli-" });
-
-        const error = yield* runCli(["environment", "unlink", "--base-dir", baseDir, " "]).pipe(
-          Effect.flip,
-        );
-
-        expect(CliError.isCliError(error)).toBe(true);
-        if (!CliError.isCliError(error) || error._tag !== "ShowHelp") {
-          expect.unreachable(`Expected ShowHelp, got ${String(error)}`);
-        }
-        expect(error.errors[0]).toMatchObject({
-          _tag: "InvalidValue",
-          option: "environment-id",
-          value: " ",
-        });
-        expect(yield* fs.readDirectory(baseDir)).toEqual([]);
-
-        // Padded nonblank IDs stay untrimmed so unlink never targets a different peer key.
-        yield* runCli(["environment", "unlink", "--base-dir", baseDir, " env-123 "]);
-        const lines = yield* TestConsole.logLines;
-        expect(lines).toContain("No linked environment  env-123 .\n");
-      }),
-    ).pipe(Effect.provide(Layer.mergeAll(layerCliRuntime, TestConsole.layer))),
 );

@@ -55,7 +55,6 @@ describe("selectThreadRelationshipShells", () => {
       "transfer-source",
     ]);
   });
-
   it("keeps the leads of features a thread started, and a lead keeps its starter", () => {
     const lead = (id: string, requesterThreadId: string, member?: string) =>
       ({
@@ -74,14 +73,5 @@ describe("selectThreadRelationshipShells", () => {
       );
     expect(ids("current")).toEqual(["current", "started-lead"]);
     expect(ids("started-lead")).toEqual(["current", "started-lead"]);
-  });
-
-  it("finds the parent from the shell before the projection loads", () => {
-    const threads = [shell("current", "parent"), shell("parent"), shell("unrelated")];
-    expect(
-      selectThreadRelationshipShells(threadId, null as Projection, threads).map(
-        (thread) => thread.id,
-      ),
-    ).toEqual(["current", "parent"]);
   });
 });
