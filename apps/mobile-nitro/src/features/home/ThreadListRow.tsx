@@ -24,7 +24,6 @@ import {
   threadListV2ListItemsAreEqual,
   type ThreadListMenuAction,
   type ThreadListMenuGroup,
-  type ThreadListV2Status,
   type ThreadListV2ThreadListItem,
 } from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadListProvider } from "@t3tools/client-runtime/state/thread-list-environments";
@@ -34,7 +33,10 @@ import {
 } from "@t3tools/client-runtime/state/thread-provider-instance";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { shouldRecedeThreadListRow } from "@t3tools/client-runtime/state/thread-status";
+import {
+  shouldRecedeThreadListRow,
+  type ThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import {
   isDefaultSidebarRowLayout,
@@ -350,7 +352,7 @@ type StatusEntry = {
 
 const CONNECTION_STATUS = { icon: "wifi.slash", color: (theme: Theme) => theme.muted };
 
-const STATUS_BY_STATUS: Partial<Record<ThreadListV2Status, StatusEntry>> = {
+const STATUS_BY_STATUS: Partial<Record<ThreadListRowStatus, StatusEntry>> = {
   connecting: { ...CONNECTION_STATUS, label: msg({ context: "connection status" })`Connecting` },
   reconnecting: {
     ...CONNECTION_STATUS,
@@ -366,6 +368,11 @@ const STATUS_BY_STATUS: Partial<Record<ThreadListV2Status, StatusEntry>> = {
     label: msg({ context: "thread status, waiting for user input" })`Input`,
     icon: "questionmark.bubble",
     color: (theme) => theme.input,
+  },
+  plan: {
+    label: msg({ context: "thread status, a plan is ready for review" })`Plan ready`,
+    icon: "list.bullet",
+    color: (theme) => theme.plan,
   },
   request: {
     label: msg({ context: "thread status, a guest request is waiting" })`Request`,
@@ -620,7 +627,7 @@ function slimIssuesContent(
 
 function threadCardError(
   thread: EnvironmentThreadShell,
-  status: ThreadListV2Status,
+  status: ThreadListRowStatus,
   theme: Theme,
   tone: ThreadRowTone,
 ) {
