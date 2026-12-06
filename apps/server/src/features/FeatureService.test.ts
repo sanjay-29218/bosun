@@ -22,7 +22,9 @@ import {
   type ServerProvider,
   type WorkflowSnapshot,
 } from "@t3tools/contracts";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -30,7 +32,7 @@ import * as Stream from "effect/Stream";
 import { describe, expect, it } from "vite-plus/test";
 
 import * as BotStore from "../bots/BotStore.ts";
-import { CrewService } from "../crew/CrewService.ts";
+import { CrewService, CrewValidationError } from "../crew/CrewService.ts";
 import { CrewStore } from "../crew/CrewStore.ts";
 import { StandingBriefingLive } from "../crew/StandingBriefing.ts";
 import { CrewRuntimeLive } from "../crew/runtimeLayer.ts";
@@ -139,6 +141,7 @@ const withSystem = <E>(
     | ServerSettingsService
     | NoticeInbox.NoticeInbox
     | ProjectionStore.ProjectionStoreV2
+    | SourceControlProviderRegistry.SourceControlProviderRegistry
   >,
   orchestration: typeof OrchestrationLayerLive = OrchestrationLayerLive,
 ) =>
@@ -188,6 +191,11 @@ const withSystem = <E>(
       ),
     );
   });
+
+/** Swaps one method of a built service for a wrapper around the real one. */
+const replaceMethod = <S extends object, K extends keyof S>(service: S, key: K, method: S[K]) => {
+  Object.assign(service, { [key]: method });
+};
 
 /** The text of each message a person, or another thread, sent to `threadId`. */
 const userTexts = (threadId: ThreadId) =>
@@ -616,6 +624,132 @@ describe("feature lead and crew", () => {
           expect((yield* features.board(projectId))[0]?.leadThreadId).toBe(started.leadThreadId);
         }),
       ),
+  );
+
+  effectIt.effect("a failed launch waits for an overlapping start of the same feature", () =>
+    withSystem(
+      Effect.gen(function* () {
+        const features = yield* FeatureService;
+        const crew = yield* CrewService;
+        const store = yield* CrewStore;
+        const leadRead = yield* Deferred.make<void>();
+        const resume = yield* Deferred.make<void>();
+        // The first start pauses after reading its lead, before its run exists.
+        let pauseLeadRead = true;
+        const getMember = store.getMember;
+        replaceMethod(store, "getMember", (id) =>
+          getMember(id).pipe(
+            Effect.tap((member) => {
+              if (!pauseLeadRead || member?.name !== "Lead") return Effect.void;
+              pauseLeadRead = false;
+              return Deferred.succeed(leadRead, undefined).pipe(
+                Effect.andThen(Deferred.await(resume)),
+              );
+            }),
+          ),
+        );
+        // A lead run created while the first start is paused fails, as a provider turned off would.
+        const createRun = crew.createRun;
+        replaceMethod(crew, "createRun", (input) =>
+          Deferred.isDone(resume).pipe(
+            Effect.flatMap((resumed) =>
+              resumed
+                ? createRun(input)
+                : Effect.fail(new CrewValidationError("No provider can run the lead")),
+            ),
+          ),
+        );
+        const request = {
+          projectId,
+          featureId: "overlap",
+          title: "Overlap",
+          brief: "Build it",
+          workspace: "local" as const,
+        };
+        const first = yield* features.launch(request).pipe(Effect.forkChild);
+        yield* Deferred.await(leadRead);
+        const retry = yield* features.launch(request).pipe(Effect.forkChild);
+        yield* Deferred.succeed(resume, undefined);
+        const started = yield* Fiber.join(first);
+        expect((yield* Fiber.join(retry)).leadThreadId).toBe(started.leadThreadId);
+        const run = (yield* store.getRunByThread(started.leadThreadId))!;
+        expect(yield* getMember(run.memberId)).not.toBeNull();
+        expect((yield* features.board(projectId))[0]?.leadThreadId).toBe(started.leadThreadId);
+      }),
+    ),
+  );
+
+  effectIt.effect("a failed launch's issue lookup never reaches its retry", () =>
+    withSystem(
+      Effect.gen(function* () {
+        const features = yield* FeatureService;
+        const crew = yield* CrewService;
+        const engine = yield* OrchestrationEngineService;
+        const registry = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
+        const lookupStarted = yield* Deferred.make<void>();
+        const lookupInterrupted = yield* Deferred.make<void>();
+        const releaseLookup = yield* Deferred.make<void>();
+        const taggedFirstIssue = yield* Deferred.make<void>();
+        const resolveLink = registry.resolveLink;
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => replaceMethod(registry, "resolveLink", resolveLink)),
+        );
+        replaceMethod(registry, "resolveLink", (input) =>
+          input.url.pathname.endsWith("/issues/1")
+            ? Deferred.succeed(lookupStarted, undefined).pipe(
+                Effect.andThen(Deferred.await(releaseLookup)),
+                Effect.as({
+                  title: "First issue",
+                  body: null,
+                  state: "open" as const,
+                  milestone: null,
+                  subIssues: null,
+                  parent: null,
+                }),
+                Effect.onInterrupt(() => Deferred.succeed(lookupInterrupted, undefined)),
+              )
+            : resolveLink(input),
+        );
+        const dispatch = engine.dispatch;
+        replaceMethod(engine, "dispatch", (command) =>
+          dispatch(command).pipe(
+            Effect.tap(() =>
+              command.type === "thread.crew-stage.set" && command.feature?.issue?.number === 1
+                ? Deferred.succeed(taggedFirstIssue, undefined)
+                : Effect.void,
+            ),
+          ),
+        );
+        // The first lead fails to start only once its brief's issue is being read.
+        let firstRun = true;
+        const createRun = crew.createRun;
+        replaceMethod(crew, "createRun", (input) => {
+          if (!firstRun) return createRun(input);
+          firstRun = false;
+          return Deferred.await(lookupStarted).pipe(
+            Effect.andThen(Effect.fail(new CrewValidationError("No provider can run the lead"))),
+          );
+        });
+        const launch = (brief: string, issue?: string) =>
+          features.launch({
+            projectId,
+            featureId: "retried-issue",
+            title: "Retry",
+            brief,
+            workspace: "local",
+            ...(issue === undefined ? {} : { issue }),
+          });
+        yield* Effect.flip(launch("Fix https://github.com/owner/repo/issues/1"));
+        yield* launch("Fix the other issue instead", "https://github.com/owner/repo/issues/2");
+        expect((yield* features.get("retried-issue"))?.issue?.number).toBe(2);
+        yield* Deferred.succeed(releaseLookup, undefined);
+        yield* Effect.raceFirst(
+          Deferred.await(lookupInterrupted),
+          Deferred.await(taggedFirstIssue),
+        );
+        expect((yield* features.get("retried-issue"))?.issue?.number).toBe(2);
+      }).pipe(Effect.scoped),
+    ),
   );
 
   effectIt.effect(
