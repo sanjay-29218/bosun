@@ -175,6 +175,8 @@ export interface CreateCrewRunInput {
    * so a feature its thread starts finds it. Not part of the request's identity.
    */
   readonly workflow?: LinkedWorkflow;
+  /** The run's own instructions in place of its member's. Not part of the request's identity. */
+  readonly instructions?: string;
 }
 
 export interface CrewRunView {
@@ -411,6 +413,13 @@ export type CrewServiceError =
 export class CrewService extends Context.Service<CrewService, CrewServiceShape>()(
   "t3/crew/CrewService",
 ) {}
+
+/** Why `value` can't be a `field`: empty, or longer than `limit`, with both sizes. Null when it fits. */
+export const textSizeProblem = (field: string, value: string, limit: number) => {
+  if (value.trim().length === 0) return `${field} is empty.`;
+  if (value.length <= limit) return null;
+  return `${field} is ${value.length.toLocaleString("en-US")} characters; the limit is ${limit.toLocaleString("en-US")}.`;
+};
 
 const nonEmpty = (value: string, field: string, limit: number) => {
   const trimmed = value.trim();
@@ -1043,10 +1052,9 @@ export const CrewServiceLive = Layer.effect(
           try: () => nonEmpty(input.id, "Run ID", 128),
           catch: () => new CrewValidationError("Invalid run ID"),
         });
-        const taskText = yield* Effect.try({
-          try: () => nonEmpty(input.taskText, "Task", 16_000),
-          catch: () => new CrewValidationError("Invalid task"),
-        });
+        const taskText = input.taskText.trim();
+        const taskProblem = textSizeProblem("Task", taskText, 20_000);
+        if (taskProblem !== null) return yield* Effect.fail(new CrewValidationError(taskProblem));
         const request = { ...input, id, taskText };
         const existing = yield* store.getRun(id);
         if (existing !== null) {
@@ -1074,7 +1082,7 @@ export const CrewServiceLive = Layer.effect(
           threadId: ThreadId.make(`bot-run:${id}`),
           taskText,
           title: input.title ?? `${member.name}: ${taskText.slice(0, 80)}`,
-          instructions: member.instructions,
+          instructions: input.instructions ?? member.instructions,
           memberRevision: member.revision,
           modelSelection: model.selection,
           runtimeMode: input.carried?.runtimeMode ?? "full-access",

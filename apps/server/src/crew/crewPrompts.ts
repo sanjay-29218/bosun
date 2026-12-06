@@ -1,6 +1,6 @@
 /**
- * The text a feature's lead starts from; its workflow's instructions follow in its task. Evals
- * read it from here, so what they test is what a lead gets.
+ * The text a feature's lead starts from; its workflow's instructions follow it
+ * (`featureLeadInstructions`). Evals read it from here, so what they test is what a lead gets.
  */
 
 export const FEATURE_LEAD_INSTRUCTIONS =
@@ -116,13 +116,21 @@ export const crewRunPrompt = (run: { readonly instructions: string; readonly tas
   `${run.instructions}\n\nTask:\n${run.taskText}`;
 
 /**
- * A feature lead's task: the workflow it follows and what differs per feature, including how to
- * hand work to the crew. A child feature's lead also learns where
- * its branch starts and how to report back to its parent's lead.
+ * A feature lead's run instructions: the built-in lead text and its workflow. They stay out of its
+ * task, so the task's size limit applies to the brief, the part a person writes.
+ */
+export const featureLeadInstructions = (workflow: {
+  readonly name: string;
+  readonly instructions: string;
+}) => `${FEATURE_LEAD_INSTRUCTIONS}\n\nWorkflow: ${workflow.name}\n${workflow.instructions}`;
+
+/**
+ * A feature lead's task: what differs per feature, including how to hand work to the crew. A
+ * child feature's lead also learns where its branch starts and how to report back to its
+ * parent's lead.
  */
 export const featureLeadTask = (
   feature: { readonly id: string; readonly title: string; readonly brief: string },
-  workflow: { readonly name: string; readonly instructions: string },
   crew: ReadonlyArray<string>,
   context: {
     readonly parent?: { readonly id: string; readonly title: string } | null;
@@ -130,7 +138,6 @@ export const featureLeadTask = (
   } = {},
 ) =>
   [
-    `Workflow: ${workflow.name}\n${workflow.instructions}`,
     `Feature: "${feature.title}" (${feature.id})`,
     ...(context.parent
       ? [
@@ -145,7 +152,7 @@ export const featureLeadTask = (
     crew.length > 0
       ? `Crew: ${crew.join(", ")}. Give one a task with delegate_task, setting crewMember to their name; their result comes back here. When a step needs the person's approval, such as a plan or a design, say so in that member's task: they ask the person in their own thread, and you get the outcome. Never copy a member's plan or design into this thread or ask the person about it here; your own questions stay in this thread.`
       : "Crew: none. Do the work yourself.",
-    `Brief:\n${feature.brief.slice(0, 8_000)}`,
+    `Brief:\n${feature.brief}`,
     'When you start another feature, decide yourself whether it is a child or separate, and never ask the person. It is a child when this feature needs that work done to count as finished: leave parentFeatureId out. Otherwise it is separate: set parentFeatureId to null, and it reports back to this thread. When you split this feature into parts, they are children. After starting one, say which in one line, such as "Started child 3 of 4: Invoice page" or "Started a separate feature: Fix the login 500".',
     // Last, so a lead still has it in mind when the work is done.
     `When this feature is done as its workflow describes (without a git remote, its work committed on its branch is enough), call t3_feature_finish with a short summary. ${context.parent ? "Until you do, the parent's lead doesn't know." : "The board and whoever started it then hear; progress needs no report."}`,

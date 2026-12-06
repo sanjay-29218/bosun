@@ -525,6 +525,100 @@ describe("feature lead and crew", () => {
   );
 
   effectIt.effect(
+    "gives a lead its workflow as instructions and its whole brief, and refuses a brief by size",
+    () =>
+      withSystem(
+        Effect.gen(function* () {
+          const crew = yield* CrewService;
+          const features = yield* FeatureService;
+          const workflowText = `Ship it in small steps. ${"w".repeat(13_500)}`;
+          const workflow = yield* crew.createWorkflow({
+            id: "workflow:long",
+            name: "Long",
+            instructions: workflowText,
+            crewRoleIds: ["role:builder"],
+          });
+          const brief = `${"b".repeat(15_992)} THE END`;
+          expect(brief).toHaveLength(16_000);
+          const { leadThreadId } = yield* features.launch({
+            projectId,
+            featureId: "long-feature",
+            title: "Long",
+            brief,
+            workspace: "local",
+            workflowId: workflow.id,
+          });
+          const run = (yield* (yield* CrewStore).getRun(leadThreadId.slice("bot-run:".length)))!;
+          expect(run.instructions).toBe(
+            `${FEATURE_LEAD_INSTRUCTIONS}\n\nWorkflow: Long\n${workflowText}`,
+          );
+          expect(run.taskText).not.toContain(workflowText);
+          expect(run.taskText).toContain(`Brief:\n${brief}\n\n`);
+          expect((yield* userTexts(leadThreadId))[0]).toBe(
+            `${run.instructions}\n\nTask:\n${run.taskText}`,
+          );
+
+          const refused = yield* Effect.flip(
+            features.launch({
+              projectId,
+              featureId: "too-long",
+              title: "Too long",
+              brief: "x".repeat(17_020),
+              workspace: "local",
+            }),
+          );
+          expect(refused.message).toBe("Brief is 17,020 characters; the limit is 16,000.");
+          expect(yield* features.get("too-long")).toBeNull();
+        }),
+      ),
+  );
+
+  effectIt.effect(
+    "leaves nothing behind when a launched feature's lead can't start, so its ID can be retried",
+    () =>
+      withSystem(
+        Effect.gen(function* () {
+          const features = yield* FeatureService;
+          const store = yield* CrewStore;
+          const settings = yield* ServerSettingsService;
+          const setCodex = (enabled: boolean) =>
+            settings.updateSettings({
+              providerInstances: {
+                [modelSelection.instanceId]: {
+                  driver: ProviderDriverKind.make("codex"),
+                  enabled,
+                  config: {},
+                },
+              },
+            });
+          const launch = (brief: string) =>
+            features.launch({
+              projectId,
+              featureId: "unstarted",
+              title: "Dark mode",
+              brief,
+              workspace: "local",
+            });
+          const membersBefore = (yield* store.listMembersForProject(projectId)).length;
+          yield* setCodex(false);
+          const refused = yield* Effect.flip(launch("Add a dark mode toggle"));
+          expect(refused.message).toMatch(/^gpt-5.4 \(codex\) can't run: /);
+          expect(refused.message).not.toContain("was created");
+          expect(yield* features.get("unstarted")).toBeNull();
+          expect(yield* features.board(projectId)).toEqual([]);
+          expect(yield* store.listMembersForProject(projectId)).toHaveLength(membersBefore);
+
+          yield* setCodex(true);
+          const started = yield* launch("Add a dark mode toggle, defaulting to the system theme");
+          expect(started.feature.brief).toBe(
+            "Add a dark mode toggle, defaulting to the system theme",
+          );
+          expect((yield* features.board(projectId))[0]?.leadThreadId).toBe(started.leadThreadId);
+        }),
+      ),
+  );
+
+  effectIt.effect(
     "a feature a linked environment's request starts runs on the workflow it brought",
     () =>
       withSystem(
