@@ -5,7 +5,12 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
 import { createContext, type ReactNode, useContext } from "react";
 
-import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { environmentCatalog } from "../../connection/catalog";
+import {
+  type EnvironmentPresentation,
+  useEnvironments,
+  usePrimaryEnvironmentId,
+} from "../../state/environments";
 import { getProjectFileQueryAtom, optimisticFileAtom } from "../files/projectFilesQueryState";
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 import {
@@ -73,7 +78,19 @@ function useResolvedSettingsScope(
   projectAxisCapability: ProjectAxisCapability | undefined,
 ) {
   const groups = useSettingsProjectGroups();
-  const { environments: availableEnvironments } = useEnvironments();
+  const catalogEntries = useAtomValue(environmentCatalog.catalogValueAtom).entries;
+  const { environments: orderedEnvironments } = useEnvironments();
+  const environmentById = new Map(
+    orderedEnvironments.map((environment) => [environment.environmentId, environment]),
+  );
+  // Keep implicit target resolution in catalog order so pinning only changes picker order.
+  const catalogOrderedEnvironments = [...catalogEntries.keys()]
+    .map((id) => environmentById.get(id))
+    .filter((environment): environment is EnvironmentPresentation => environment !== undefined);
+  const availableEnvironments =
+    catalogOrderedEnvironments.length === orderedEnvironments.length
+      ? catalogOrderedEnvironments
+      : orderedEnvironments;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const m = useMessages();
   const pick = (rawSearch: SettingsScopeSearch) =>

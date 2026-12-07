@@ -367,7 +367,7 @@ describe("nestChildFeatureGroups", () => {
       returnedAt: () => undefined,
     });
     expect(inbox.isWorking(epic)).toBe(false);
-    expect(inbox.returnedAt(epic)).toBeGreaterThan(1e15);
+    expect(inbox.returnedAt(epic)).toBeGreaterThan(1e14);
     expect(childFeatureFinished(group.childFeatures![1]!)).toBe(true);
   });
 

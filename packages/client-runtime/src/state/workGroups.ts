@@ -353,8 +353,11 @@ export function resolveWorkGroupRouteRowKey<T extends WorkGroupThread & NeedsYou
   return null;
 }
 
-/** Past any real timestamp, so rows waiting on you sort ahead of the rest. */
-const WAITING_ON_YOU_LIFT = 1e15;
+/**
+ * Past any real timestamp, so rows waiting on you sort ahead of the rest. It stays under the
+ * implied active order key's 26^10 ms range, where larger values clamp to one key and tie.
+ */
+const WAITING_ON_YOU_LIFT = 1e14;
 
 /**
  * Inbox placement for a list of rows, where a row stands for its group and its child features.
