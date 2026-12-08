@@ -1,5 +1,4 @@
 import { uuidv4 } from "../../lib/uuid";
-import { ThreadUndoNotice } from "./ThreadUndoNotice";
 import { use } from "react";
 import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
 import { useNavigation } from "@react-navigation/native";
@@ -11,6 +10,12 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { logicalBotProjectKeys } from "@t3tools/client-runtime/state/bot-rail";
 import { headquartersBotId } from "@t3tools/contracts";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  enterThreadSelection,
+  exitThreadSelection,
+  IDLE_THREAD_SELECTION,
+  type ThreadSelectionState,
+} from "@t3tools/client-runtime/state/thread-selection";
 import { useThreadSearchHistory } from "./useThreadSearchHistory";
 
 import { scopedProjectKey } from "../../lib/scopedEntities";
@@ -29,7 +34,6 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
-import { AndroidHomeFabLayout } from "./AndroidHomeFab";
 import { HomeScreen } from "./HomeScreen";
 import { useHomeListOptions } from "./home-list-options";
 import {
@@ -115,7 +119,8 @@ export function HomeRouteScreen() {
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
   const workspace = useWorkspaceTabControls();
-  const [noticeClearance, setNoticeClearance] = useState(0);
+  const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
+  const [hasSelectableThreads, setHasSelectableThreads] = useState(false);
   const setSearchQuery = (query: string) => {
     if (Platform.OS === "android") setPrimarySidebarSearchQuery(query);
     else if (workspace) workspace.dispatch({ type: "query", query, tab: "threads" });
@@ -180,6 +185,7 @@ export function HomeRouteScreen() {
     });
   };
 
+  const threadListActions = useThreadListActions();
   const {
     archiveThread,
     confirmDeleteThread,
@@ -193,7 +199,7 @@ export function HomeRouteScreen() {
     renameThread,
     regenerateThreadTitle,
     unsettleThread,
-  } = useThreadListActions();
+  } = threadListActions;
   const allPendingTasks = usePendingNewTasks();
   const pendingTasks = useMemo(
     () =>
@@ -261,6 +267,17 @@ export function HomeRouteScreen() {
         (scopeKeys === null || scopeKeys.has(scopedProjectKey(project.environmentId, project.id))),
     );
   }, [boardProjects, projectScopes, selectedEnvironmentId, selectedProjectKey]);
+  const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${searchQuery.trim()}`;
+  const [lastSelectionResetKey, setLastSelectionResetKey] = useState(selectionResetKey);
+  const resetSelection = lastSelectionResetKey !== selectionResetKey;
+  if (resetSelection) {
+    setLastSelectionResetKey(selectionResetKey);
+  }
+  const effectiveSelection =
+    (resetSelection || !visible) && selection.active ? exitThreadSelection() : selection;
+  if (effectiveSelection !== selection) {
+    setSelection(effectiveSelection);
+  }
 
   if (layout.usesSplitView && !nativePrimaryColumn) {
     return (
@@ -273,101 +290,101 @@ export function HomeRouteScreen() {
   }
 
   return (
-    <AndroidHomeFabLayout onStartNewTask={startNewTask}>
-      <>
-        <WorkspaceListHeader
-          accessibilityLabel={gt`T3 Code, Threads`}
-          onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
-          botSwitcher={botSwitcher}
-          viewToggle={viewToggle}
-          search={{
-            value: searchQuery,
-            onChangeText: setSearchQuery,
-            placeholder: gt({ context: "search field placeholder" })`Search`,
-            accessibilityLabel: gt`Search threads`,
-          }}
-          filter={{
-            customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
-            items: buildHomeListFilterMenuItems(
-              {
-                environments,
-                projects: projectFilterOptions,
-                selectedEnvironmentId,
-                selectedProjectKey,
-                onEnvironmentChange: setSelectedEnvironmentId,
-                onProjectChange: setSelectedProjectKey,
-              },
-              m,
-            ),
-          }}
-        />
+    <>
+      <WorkspaceListHeader
+        accessibilityLabel={gt`T3 Code, Threads`}
+        onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
+        botSwitcher={botSwitcher}
+        viewToggle={viewToggle}
+        search={{
+          value: searchQuery,
+          onChangeText: setSearchQuery,
+          placeholder: gt({ context: "search field placeholder" })`Search`,
+          accessibilityLabel: gt`Search threads`,
+        }}
+        filter={{
+          customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
+          items: buildHomeListFilterMenuItems(
+            {
+              environments,
+              projects: projectFilterOptions,
+              selectedEnvironmentId,
+              selectedProjectKey,
+              onEnvironmentChange: setSelectedEnvironmentId,
+              onProjectChange: setSelectedProjectKey,
+              ...(hasSelectableThreads && !effectiveSelection.active
+                ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
+                : {}),
+            },
+            m,
+          ),
+        }}
+      />
 
-        {viewToggle?.view === "board" ? (
-          <FeatureBoard
-            projects={filteredBoardProjects}
-            threads={threads}
-            active={visible}
-            searchQuery={searchQuery}
-            onOpenThread={(environmentId, threadId) =>
-              handleSelectThread({ environmentId, id: threadId })
-            }
-            onStartFeature={startNewTask}
-          />
-        ) : (
-          <HomeScreen
-            botHeader={botHeader}
-            catalogState={catalogState}
-            environments={environments}
-            onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
-            onArchiveThread={archiveThread}
-            onDeleteThread={confirmDeleteThread}
-            onSettleThread={settleThread}
-            onSnoozeThread={snoozeThread}
-            onUnsnoozeThread={unsnoozeThread}
-            onUnsettleThread={unsettleThread}
-            onPinThread={pinThread}
-            onUnpinThread={unpinThread}
-            onSetThreadAutoSettle={setThreadAutoSettle}
-            onMoveThread={moveThread}
-            onRenameThread={renameThread}
-            onRegenerateThreadTitle={regenerateThreadTitle}
-            onEnvironmentChange={setSelectedEnvironmentId}
-            onProjectChange={setSelectedProjectKey}
-            onOpenSettings={() => selectTab("settings")}
-            onSearchQueryChange={setSearchQuery}
-            onSelectThread={handleSelectThread}
-            onSelectPendingTask={openPendingTask}
-            onDeletePendingTask={confirmDeletePendingTask}
-            onNewThreadOnBranch={handleNewThreadOnBranch}
-            onNewThreadInProject={(project) => {
-              selectThreadRoute({
-                draft: {
-                  requestId: uuidv4(),
-                  environmentId: String(project.environmentId),
-                  projectId: String(project.id),
-                  title: project.title,
-                },
-              });
-            }}
-            onStartNewTask={startNewTask}
-            pendingTasks={pendingTasks}
-            projectGroupingMode={listOptions.projectGroupingMode}
-            projects={projects}
-            projectSortOrder={listOptions.projectSortOrder}
-            searchQuery={searchQuery}
-            selectedEnvironmentId={selectedEnvironmentId}
-            selectedProjectKey={selectedProjectKey}
-            threads={threads}
-            visible={visible}
-            noticeClearance={noticeClearance}
-          />
-        )}
-        <ThreadUndoNotice
-          visible={visible}
-          onOpenThread={selectThreadRoute}
-          onClearanceChange={setNoticeClearance}
+      {viewToggle?.view === "board" ? (
+        <FeatureBoard
+          projects={filteredBoardProjects}
+          threads={threads}
+          active={visible}
+          searchQuery={searchQuery}
+          onOpenThread={(environmentId, threadId) =>
+            handleSelectThread({ environmentId, id: threadId })
+          }
+          onStartFeature={startNewTask}
         />
-      </>
-    </AndroidHomeFabLayout>
+      ) : (
+        <HomeScreen
+          botHeader={botHeader}
+          bulkActions={threadListActions}
+          catalogState={catalogState}
+          environments={environments}
+          onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
+          onArchiveThread={archiveThread}
+          onDeleteThread={confirmDeleteThread}
+          onSettleThread={settleThread}
+          onSnoozeThread={snoozeThread}
+          onUnsnoozeThread={unsnoozeThread}
+          onUnsettleThread={unsettleThread}
+          onPinThread={pinThread}
+          onUnpinThread={unpinThread}
+          onSetThreadAutoSettle={setThreadAutoSettle}
+          onMoveThread={moveThread}
+          onRenameThread={renameThread}
+          onRegenerateThreadTitle={regenerateThreadTitle}
+          onEnvironmentChange={setSelectedEnvironmentId}
+          onProjectChange={setSelectedProjectKey}
+          onOpenSettings={() => selectTab("settings")}
+          onOpenThread={selectThreadRoute}
+          onSearchQueryChange={setSearchQuery}
+          onSelectThread={handleSelectThread}
+          onSelectPendingTask={openPendingTask}
+          onDeletePendingTask={confirmDeletePendingTask}
+          onNewThreadOnBranch={handleNewThreadOnBranch}
+          onNewThreadInProject={(project) => {
+            selectThreadRoute({
+              draft: {
+                requestId: uuidv4(),
+                environmentId: String(project.environmentId),
+                projectId: String(project.id),
+                title: project.title,
+              },
+            });
+          }}
+          onSelectionChange={setSelection}
+          onHasSelectableThreadsChange={setHasSelectableThreads}
+          onStartNewTask={startNewTask}
+          pendingTasks={pendingTasks}
+          projectGroupingMode={listOptions.projectGroupingMode}
+          projects={projects}
+          projectSortOrder={listOptions.projectSortOrder}
+          searchQuery={searchQuery}
+          selectedEnvironmentId={selectedEnvironmentId}
+          selectedProjectKey={selectedProjectKey}
+          selection={effectiveSelection}
+          threads={threads}
+          visible={visible}
+        />
+      )}
+    </>
   );
 }

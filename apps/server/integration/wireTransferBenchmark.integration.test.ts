@@ -1316,7 +1316,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       );
 
       const layerUnusedServices = Layer.mergeAll(
-        Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
+        Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
         // Ws.layer also serves Bosun's RPCs; the benchmark never calls them.
         Layer.mock(BotService.BotService)({}),
         Layer.mock(BotTransfer.BotTransfer)({}),

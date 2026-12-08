@@ -21,7 +21,7 @@ import { BotAvatar } from "../BotAvatar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "../sidebar/SidebarChrome";
 import { SidebarHeaderIconButton } from "../sidebar/SidebarThreadHeader";
 import { SidebarContent, SidebarGroup, useSidebar } from "../ui/sidebar";
-import { ScheduledRelativeLabel } from "./ScheduledTaskEditor";
+import { ScheduledRelativeLabel } from "./ScheduledRelativeLabel";
 import { scheduleLabel } from "./scheduledTaskEditor.logic";
 import { useClientSettings } from "../../hooks/useSettings";
 

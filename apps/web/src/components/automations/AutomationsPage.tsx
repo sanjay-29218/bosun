@@ -32,11 +32,8 @@ import { SidebarInset } from "../ui/sidebar";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
-import {
-  ScheduledRelativeLabel,
-  ScheduledTaskActions,
-  ScheduledTaskEditorForm,
-} from "./ScheduledTaskEditor";
+import { ScheduledRelativeLabel } from "./ScheduledRelativeLabel";
+import { ScheduledTaskActions, ScheduledTaskEditorForm } from "./ScheduledTaskEditor";
 import { scheduleLabel, type AutomationsSearch } from "./scheduledTaskEditor.logic";
 import { useClientSettings } from "../../hooks/useSettings";
 

@@ -96,15 +96,17 @@ const SourceControlIssues = Layer.mock(SourceControlProviderRegistry.SourceContr
   {
     resolveLink: ({ url }) =>
       url.host === "github.com"
-        ? Effect.succeed({
-            title: "Dark mode toggle",
-            body: null,
-            state: "open" as const,
-            milestone: "v0.4",
-            subIssues: { completed: 1, total: 3 },
-            parent: 40,
-          })
-        : undefined,
+        ? Effect.succeed(
+            Effect.succeed({
+              title: "Dark mode toggle",
+              body: null,
+              state: "open" as const,
+              milestone: "v0.4",
+              subIssues: { completed: 1, total: 3 },
+              parent: 40,
+            }),
+          )
+        : Effect.undefined,
     resolveHandle: () =>
       Effect.succeed({
         context: null,

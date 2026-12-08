@@ -1090,7 +1090,7 @@ export const FeatureServiceLive = Layer.effect(
       }
       url.hash = "";
       url.search = "";
-      const lookup = cwd === null ? undefined : sourceControl.resolveLink({ cwd, url });
+      const lookup = cwd === null ? undefined : yield* sourceControl.resolveLink({ cwd, url });
       if (!lookup) {
         return yield* Effect.fail(
           new FeatureValidationError("Issues from this host can't be linked"),

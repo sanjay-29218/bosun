@@ -1618,7 +1618,7 @@ const layerWsRpcForTest = (...args: Parameters<typeof layerWsRpc>) =>
   layerWsRpc(...args).pipe(Layer.provide(Layer.mock(LibraryImports)({})));
 
 const layerUnusedConfigRpcServices = Layer.mergeAll(
-  Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
+  Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
   Layer.mock(DocumentText.DocumentText)({}),
   Layer.mock(ServerSecretStore.ServerSecretStore)({}),
   Layer.mock(SecretCheck.SecretCheck)({}),

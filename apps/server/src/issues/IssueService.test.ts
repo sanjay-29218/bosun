@@ -53,7 +53,7 @@ const serviceLayer = (handle: SourceControlProviderRegistry.SourceControlProvide
             ),
         }),
         Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-          resolveLink: () => undefined,
+          resolveLink: () => Effect.undefined,
           resolveHandle: () => Effect.succeed(handle),
         }),
       ),
