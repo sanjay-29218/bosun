@@ -190,6 +190,8 @@ const threadScope = (
     threadId,
     new Set(["orchestration", "worktree", "pull-requests", "preview", "device"]),
   ),
+  // Counted like upstream's budget, which offers the Labs thread group tool.
+  threadGroups: true,
   issuedAt: 0,
 });
 
@@ -268,11 +270,12 @@ it.effect("every crew role and a plain thread reach every tool, with no grants",
       tools.map(({ tool }) => tool.name);
     // Only linked environments use the link tools, and only a feature's crew member asks the
     // person in its own thread. These scopes have agent feedback off, no background wait, and
-    // t3_workflow serves only clients outside a thread.
+    // t3_workflow and t3_thread_force_stop serve only clients outside a thread.
     const notListed = new Set([
       "t3_feedback",
       "t3_background_wait",
       "t3_workflow",
+      "t3_thread_force_stop",
       "t3_bot_link_projects",
       "t3_bot_link_task",
       "t3_bot_link_notices",

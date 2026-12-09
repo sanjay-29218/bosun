@@ -10,7 +10,7 @@ import type {
 import { ProviderInstanceId, RuntimeRequestId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
-import { projectThreadAwarenessV2, subagentAwaitsUser } from "./agentAwareness.ts";
+import { projectThreadAwarenessV2, subagentUserWait } from "./agentAwareness.ts";
 
 const NOW = "2026-05-22T12:00:00.000Z";
 
@@ -97,6 +97,41 @@ describe("projectThreadAwarenessV2", () => {
     ).toBeNull();
   });
 
+  it("lets a side chat's wait on the user reach its parent, but not its own cards", () => {
+    const sideChat = (overrides: Parameters<typeof v2Thread>[0]) =>
+      subagentUserWait({
+        creationSource: "web",
+        ...v2Thread({
+          lineage: {
+            rootThreadId: "parent" as ThreadId,
+            parentThreadId: "parent" as ThreadId,
+            relationshipToParent: "fork",
+            sideChat: true,
+          },
+          ...overrides,
+        }),
+      });
+    expect(
+      sideChat({
+        status: "completed",
+        pendingBackgroundTasks: [
+          { taskId: "login", kind: "command", awaited: true, needsUserAction: true },
+        ],
+      }),
+    ).toEqual({ id: "background:login", waitsForInput: true });
+    expect(
+      sideChat({
+        activityRunStatus: "running",
+        pendingRuntimeRequest: {
+          id: RuntimeRequestId.make("side-chat-approval"),
+          kind: "command",
+          createdAt: updatedAt,
+          blocking: true,
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("still reports outcomes for threads stored with a null delegatedFrom", () => {
     expect(
       projectThreadAwarenessV2({
@@ -170,6 +205,11 @@ describe("projectThreadAwarenessV2", () => {
       [{ taskId: "tests", kind: "command", awaited: true }],
     ],
     [
+      "a sign-in only the user can approve",
+      "waiting_for_input",
+      [{ taskId: "login", kind: "command", awaited: true, needsUserAction: true }],
+    ],
+    [
       "a dev server and a subagent",
       "running",
       [
@@ -217,7 +257,7 @@ describe("projectThreadAwarenessV2", () => {
     };
     // The member's turn has ended, yet its question still waits on the person.
     expect(
-      subagentAwaitsUser({
+      subagentUserWait({
         creationSource: "mcp",
         lineage: {
           rootThreadId: "thread-2" as ThreadId,
@@ -227,7 +267,7 @@ describe("projectThreadAwarenessV2", () => {
         activityRunStatus: null,
         pendingRuntimeRequest: asked,
       }),
-    ).toBe(true);
+    ).toEqual({ id: asked.id, waitsForInput: true });
     const lead = {
       environmentId: "env-1" as EnvironmentId,
       project,
