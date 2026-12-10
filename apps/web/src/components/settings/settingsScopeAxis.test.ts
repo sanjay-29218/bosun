@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-
+import { EnvironmentId } from "@t3tools/contracts";
 import {
   machineOnlySearch,
   selectEnvironmentAxis,
   selectProjectAxis,
   settingsScopeIsMachineOnly,
+  settingsScopeEnvironmentLabels,
 } from "./settingsScopeAxis";
 
 describe("settings scope axes", () => {
@@ -46,5 +47,18 @@ describe("settings scope axes", () => {
     );
     expect(settingsScopeIsMachineOnly(true, undefined, machines, "new")).toBe(true);
     expect(settingsScopeIsMachineOnly(false, undefined, machines, "old")).toBe(false);
+  });
+
+  it("tells apart environments that share both a name and an address", () => {
+    const devbox = (environmentId: string) => ({
+      environmentId: EnvironmentId.make(environmentId),
+      label: "devbox",
+      displayUrl: "http://devbox:3773",
+    });
+    const environments = [devbox("old"), devbox("new")];
+    expect(environments.map((env) => settingsScopeEnvironmentLabels(env, environments))).toEqual([
+      { primary: "devbox", secondary: "old" },
+      { primary: "devbox", secondary: "new" },
+    ]);
   });
 });

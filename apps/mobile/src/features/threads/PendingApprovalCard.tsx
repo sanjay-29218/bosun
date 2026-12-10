@@ -109,23 +109,23 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
               ))}
             </View>
           ) : detail ? (
-            detail.hiddenLength > 0 ? (
-              <>
-                <ApprovalTextScroll parts={detail.parts} />
-                <Text className="font-sans text-xs leading-normal text-warning-foreground">
-                  {gt`${plural(
-                    { count: detail.hiddenLength },
-                    {
-                      one: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} character in the middle is not shown.`,
-                      other: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} characters in the middle are not shown.`,
-                    },
-                  )} The text ends with:`}
-                </Text>
-                <ApprovalTextScroll parts={detail.tail} fromEnd />
-              </>
-            ) : (
-              <ApprovalTextParts parts={detail.parts} />
-            )
+            <>
+              <ApprovalTextScroll parts={detail.parts} />
+              {detail.hiddenLength > 0 ? (
+                <>
+                  <Text className="font-sans text-xs leading-normal text-warning-foreground">
+                    {gt`${plural(
+                      { count: detail.hiddenLength },
+                      {
+                        one: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} character in the middle is not shown.`,
+                        other: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString() }} characters in the middle are not shown.`,
+                      },
+                    )} The text ends with:`}
+                  </Text>
+                  <ApprovalTextScroll parts={detail.tail} fromEnd />
+                </>
+              ) : null}
+            </>
           ) : null}
           {props.approval.reason ? (
             <Text className="font-sans text-xs leading-normal text-warning-foreground">
@@ -190,8 +190,8 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
 }
 
 /**
- * One end of text too long to show in full, in a box that scrolls on its own, so the note, the
- * other end and the buttons stay within reach. The end opens on its last line.
+ * Approval text in a height-capped box that scrolls on its own, so long prompts never push
+ * the approval buttons off-screen. When `fromEnd` is set, the box opens on its last line.
  */
 function ApprovalTextScroll(props: {
   readonly parts: ReadonlyArray<ApprovalTextPart>;
@@ -201,8 +201,9 @@ function ApprovalTextScroll(props: {
   return (
     <ScrollView
       ref={box}
-      className="max-h-40"
+      className="max-h-40 grow-0"
       nestedScrollEnabled
+      alwaysBounceVertical={false}
       onContentSizeChange={
         props.fromEnd ? () => box.current?.scrollToEnd({ animated: false }) : undefined
       }
