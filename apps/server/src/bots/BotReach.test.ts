@@ -278,9 +278,11 @@ const layerData = (data: Environment, seen: Ref.Ref<Seen>) =>
         ),
       // Idempotent on its id, as the real one is; refuses a task as CrewService does.
       createRun: (input) =>
-        input.taskText.length > 16_000
+        input.taskText.length > 20_000
           ? Effect.fail(
-              Object.assign(new Error("Invalid task"), { _tag: "CrewValidationError" }) as never,
+              Object.assign(new Error("Task is too long"), {
+                _tag: "CrewValidationError",
+              }) as never,
             )
           : input.taskText === "Fails to start."
             ? Effect.fail(new Error("The lead's thread could not start.") as never)
@@ -913,12 +915,12 @@ it.live("starts the project manager there, or says before starting anything why 
           { botId: CAPTAIN_ID },
           {
             ...launch("project:omni"),
-            task: "x".repeat(16_001),
+            task: "x".repeat(20_001),
             clientRequestId: "too-long",
           },
         )
         .pipe(Effect.flip);
-      expect(invalid).toMatchObject({ code: "invalid_request", message: "Invalid task" });
+      expect(invalid).toMatchObject({ code: "invalid_request", message: "Task is too long" });
       // A failure the box marks as passing (not a refusal) keeps the request waiting.
       const failedThere = yield* a.reach
         .launchProjectManager(

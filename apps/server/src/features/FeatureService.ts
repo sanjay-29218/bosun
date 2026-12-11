@@ -31,6 +31,7 @@ import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as FiberMap from "effect/FiberMap";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -38,6 +39,7 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import type * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
@@ -46,7 +48,7 @@ import * as BotStore from "../bots/BotStore.ts";
 import { FeatureWorkspaces } from "./FeatureWorkspaces.ts";
 import { NoticeInbox } from "./NoticeInbox.ts";
 import { crewChangeNotifier } from "../crew/CrewChanges.ts";
-import { CrewService, type CrewServiceError } from "../crew/CrewService.ts";
+import { CrewService, type CrewServiceError, textSizeProblem } from "../crew/CrewService.ts";
 import { CrewStore, type Workflow } from "../crew/CrewStore.ts";
 import {
   CrewThreadRuntime,
@@ -64,7 +66,11 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import { toPersistenceSqlError, type PersistenceSqlError } from "../persistence/Errors.ts";
-import { FEATURE_LEAD_INSTRUCTIONS, featureLeadTask } from "../crew/crewPrompts.ts";
+import {
+  FEATURE_LEAD_INSTRUCTIONS,
+  featureLeadInstructions,
+  featureLeadTask,
+} from "../crew/crewPrompts.ts";
 import { decodeWorkflowSnapshot, encodeWorkflowSnapshot } from "../crew/linkedWorkflow.ts";
 import {
   decodeFeatureIssue,
@@ -562,7 +568,6 @@ export const FeatureServiceLive = Layer.effect(
     const claimServices = yield* Effect.context<
       FileSystem.FileSystem | ServerConfig.ServerConfig | DocumentText.DocumentText
     >();
-    const scope = yield* Effect.scope;
     const projects = yield* ProjectStore.ProjectStoreV2;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     const readSettings = serverSettings.getSettings.pipe(
@@ -573,6 +578,25 @@ export const FeatureServiceLive = Layer.effect(
     // Clients re-read the board when a feature's own record changes; thread changes they see.
     const { notify, notifying } = yield* crewChangeNotifier;
     const bumped = notifying("features");
+    // A just-made feature's issue link and title, by feature ID, so discarding it stops them.
+    const followUps = yield* FiberMap.make<string>();
+    const startLocks = new Map<string, { readonly lock: Semaphore.Semaphore; holders: number }>();
+    /** Runs `effect` alone among starts of feature `id`, so a discard never meets another's lead. */
+    const startingAlone = <A, E, R>(id: string, effect: Effect.Effect<A, E, R>) =>
+      Effect.acquireUseRelease(
+        Effect.sync(() => {
+          const entry = startLocks.get(id) ?? { lock: Semaphore.makeUnsafe(1), holders: 0 };
+          entry.holders += 1;
+          startLocks.set(id, entry);
+          return entry;
+        }),
+        (entry) => entry.lock.withPermits(1)(effect),
+        (entry) =>
+          Effect.sync(() => {
+            entry.holders -= 1;
+            if (entry.holders === 0) startLocks.delete(id);
+          }),
+      );
     const decodeRow = (row: FeatureRow) =>
       Effect.try({
         try: () => {
@@ -684,7 +708,7 @@ export const FeatureServiceLive = Layer.effect(
 
     /**
      * The feature's lead: a member of its own with the built-in lead instructions, over the
-     * feature's crew. Its workflow's instructions reach it in its task.
+     * feature's crew. Its workflow's instructions reach it in its run's instructions.
      */
     const ensureLead = Effect.fn("FeatureService.ensureLead")(function* (
       featureId: string,
@@ -764,10 +788,11 @@ export const FeatureServiceLive = Layer.effect(
         taskText:
           started?.taskText ??
           // Only a child's base matters to its lead; the composer always sends one.
-          featureLeadTask(feature, workflow, yield* crewNames(feature), {
+          featureLeadTask(feature, yield* crewNames(feature), {
             parent,
             baseBranch: parent ? (brief?.baseBranch ?? null) : null,
           }),
+        instructions: featureLeadInstructions(workflow),
         ...(workspace ? { workspace } : {}),
         openingMessage: decodeOpeningMessage(brief?.messageJson ?? null) ?? { attachments: [] },
         // The lead's row reads as the feature; a rename re-titles it (syncFeatureThreads).
@@ -848,12 +873,12 @@ export const FeatureServiceLive = Layer.effect(
 
     const create: FeatureServiceShape["create"] = Effect.fn("FeatureService.create")(
       function* (input) {
-        if (
-          !validText(input.id, 128) ||
-          !validText(input.title, 200) ||
-          !validText(input.brief, 16_000)
-        ) {
-          return yield* Effect.fail(new FeatureValidationError("Invalid feature fields"));
+        const fieldProblem =
+          textSizeProblem("Feature ID", input.id, 128) ??
+          textSizeProblem("Title", input.title, 200) ??
+          textSizeProblem("Brief", input.brief, 16_000);
+        if (fieldProblem !== null) {
+          return yield* Effect.fail(new FeatureValidationError(fieldProblem));
         }
         if (!(yield* runtime.projectExists(input.projectId))) {
           return yield* Effect.fail(new FeatureValidationError("Project does not exist"));
@@ -1019,7 +1044,7 @@ export const FeatureServiceLive = Layer.effect(
             }
             // The board read the feature before its issue and title arrived.
             yield* notify("features");
-          }).pipe(Effect.forkIn(scope));
+          }).pipe((followUp) => FiberMap.run(followUps, feature.id, followUp));
         }
         return feature;
       },
@@ -1153,7 +1178,7 @@ export const FeatureServiceLive = Layer.effect(
       },
     );
 
-    const start: FeatureServiceShape["start"] = Effect.fn("FeatureService.start")(
+    const startUnlocked: FeatureServiceShape["start"] = Effect.fn("FeatureService.start")(
       function* (id, projectId) {
         const feature = yield* requireFeature(id, projectId);
         yield* readyOwner(projectId, "starting a feature");
@@ -1166,6 +1191,38 @@ export const FeatureServiceLive = Layer.effect(
         return { feature, leadThreadId: lead.threadId, branch: lead.branch };
       },
     );
+    const start: FeatureServiceShape["start"] = (id, projectId) =>
+      startingAlone(id, startUnlocked(id, projectId));
+
+    /**
+     * Deletes a feature whose lead never started, with the crew members made for it, so a retry
+     * can reuse its ID. A feature whose lead run exists is kept: recovery may still start it.
+     * Callers hold the feature's start lock, so no lead run appears meanwhile.
+     */
+    const discardUnstarted = Effect.fn("FeatureService.discardUnstarted")(function* (
+      feature: FeatureRecord,
+    ) {
+      if ((yield* startedLeadRun(feature)) !== null) return false;
+      yield* FiberMap.remove(followUps, feature.id);
+      return yield* sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* sql`
+              DELETE FROM crew_delegation_grants
+              WHERE source_member_id IN (SELECT id FROM crew_members WHERE feature_id = ${feature.id})
+                OR target_member_id IN (SELECT id FROM crew_members WHERE feature_id = ${feature.id})
+            `;
+            yield* sql`
+              DELETE FROM crew_hierarchy
+              WHERE member_id IN (SELECT id FROM crew_members WHERE feature_id = ${feature.id})
+            `;
+            yield* sql`DELETE FROM crew_members WHERE feature_id = ${feature.id}`;
+            yield* sql`DELETE FROM features WHERE id = ${feature.id}`;
+            return true;
+          }),
+        )
+        .pipe(Effect.catchTags({ SqlError: (error) => Effect.fail(queryError(error)) }));
+    });
 
     const launch: FeatureServiceShape["launch"] = Effect.fn("FeatureService.launch")(
       function* (input) {
@@ -1236,12 +1293,29 @@ export const FeatureServiceLive = Layer.effect(
             WHERE id = ${feature.id} AND request_id IS NULL
           `.pipe(Effect.mapError(queryError));
         }
-        return yield* start(feature.id, input.projectId).pipe(
-          Effect.mapError(
-            (error) =>
-              new FeatureValidationError(
-                `Feature ${feature.id} was created but didn't start: ${error.message}`,
-              ),
+        return yield* startingAlone(
+          feature.id,
+          startUnlocked(feature.id, input.projectId).pipe(
+            Effect.catch((error) =>
+              Effect.gen(function* () {
+                const discarded = yield* discardUnstarted(feature).pipe(
+                  Effect.catch((cause) =>
+                    Effect.logWarning("An unstarted feature couldn't be discarded", {
+                      featureId: feature.id,
+                      cause,
+                    }).pipe(Effect.as(false)),
+                  ),
+                );
+                if (discarded) yield* notify("features");
+                return yield* Effect.fail(
+                  new FeatureValidationError(
+                    discarded
+                      ? error.message
+                      : `Feature ${feature.id} was created but didn't start: ${error.message}`,
+                  ),
+                );
+              }),
+            ),
           ),
         );
       },

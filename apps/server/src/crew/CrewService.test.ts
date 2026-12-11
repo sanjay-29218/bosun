@@ -1053,6 +1053,15 @@ describe("Bot foundation", () => {
             .createRun({ ...request, taskText: "Another task" })
             .pipe(Effect.flip);
           expect(conflicting.message).toContain("Run ID belongs to another request");
+          for (const [taskText, message] of [
+            ["  ", "Task is empty."],
+            ["x".repeat(20_001), "Task is 20,001 characters; the limit is 20,000."],
+          ]) {
+            const refused = yield* bots
+              .createRun({ ...request, id: "run-refused", taskText: taskText! })
+              .pipe(Effect.flip);
+            expect(refused.message).toBe(message);
+          }
           expect(detail._tag).toBe("Some");
           if (detail._tag === "Some") {
             expect(detail.value.messages.filter((message) => message.role === "user")).toHaveLength(
