@@ -376,7 +376,7 @@ const setup = (
     const laptopContext = yield* Layer.build(
       layerEnvironment(laptop, path.join(tmp, "laptop"), {
         links: {
-          enabled: Effect.succeed(true),
+          disabled: undefined,
           get: (id) =>
             Effect.succeed(
               id === box.environmentId

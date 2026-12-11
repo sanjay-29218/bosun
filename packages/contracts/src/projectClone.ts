@@ -57,6 +57,8 @@ export const ProjectCloneStartInput = Schema.Struct({
   protocol: Schema.optional(SourceControlCloneProtocol),
   /** The bot that will own the project; no bot when omitted. */
   botId: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  /** `/`-separated folder below the repository root that the project opens at once cloned. */
+  subdirectory: Schema.optional(TrimmedNonEmptyString),
 });
 export type ProjectCloneStartInput = typeof ProjectCloneStartInput.Type;
 

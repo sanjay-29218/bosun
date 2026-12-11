@@ -52,7 +52,8 @@ const createFixtureSource = Effect.fn("createMigrateDevDbFixtureSource")(functio
         VALUES
         ('project-kept', 'Kept', '/tmp/kept', ${scripts}, '2026-08-01', '2026-08-01', NULL),
         ('project-home', 'Captain', ${path.join(baseDir, "bots", "bot-captain")}, '[]', '2026-08-01', '2026-08-06', NULL),
-        ('project-deleted', 'Deleted', '/tmp/deleted', '[]', '2026-08-01', '2026-08-02', '2026-08-02')`;
+        ('project-deleted', 'Deleted', '/tmp/deleted', '[]', '2026-08-01', '2026-08-02', '2026-08-02'),
+        ('project-forks', 'Forks', '/tmp/forks', '[]', '2026-08-01', '2026-08-01', NULL)`;
       // Installs from before optional bots gave every project to the Captain 071 seeded.
       if (toMigrationInclusive === undefined) {
         yield* sql`UPDATE projection_projects SET bot_id = 'bot-captain'`;
@@ -116,6 +117,35 @@ const createFixtureSource = Effect.fn("createMigrateDevDbFixtureSource")(functio
         ["subagent-child", "project-kept", "completed", subagentPayload, "2026-08-05"],
         ["deleted-project-thread", "project-deleted", "completed", "{}", "2026-08-05"],
         ["home-thread", "project-home", "completed", "{}", "2026-08-06"],
+        // A fork stays listed after its source is archived; a side chat never is.
+        [
+          "archived-root",
+          "project-forks",
+          "completed",
+          '{"archivedAt":"2026-08-01"}',
+          "2026-08-01",
+        ],
+        [
+          "listed-fork",
+          "project-forks",
+          "completed",
+          '{"lineage":{"parentThreadId":"archived-root","relationshipToParent":"fork","rootThreadId":"archived-root"}}',
+          "2026-08-02",
+        ],
+        [
+          "archived-chat-root",
+          "project-forks",
+          "completed",
+          '{"archivedAt":"2026-08-01"}',
+          "2026-08-01",
+        ],
+        [
+          "side-chat",
+          "project-forks",
+          "completed",
+          '{"lineage":{"parentThreadId":"archived-chat-root","relationshipToParent":"fork","rootThreadId":"archived-chat-root","sideChat":true}}',
+          "2026-08-02",
+        ],
         // Finished, but startup recovery would deliver its unread steer and start a turn.
         ["steer-thread", "project-kept", "completed", "{}", "2026-08-09"],
       ] as const;
@@ -232,11 +262,11 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
       );
       assert.deepStrictEqual(
         kept.threads.map((row) => row.thread_id),
-        ["fork-thread", "settled-thread", "stopped-thread"],
+        ["archived-root", "fork-thread", "listed-fork", "settled-thread", "stopped-thread"],
       );
       assert.deepStrictEqual(
         kept.events.map((row) => row.stream_id),
-        ["fork-thread", "settled-thread", "stopped-thread"],
+        ["archived-root", "fork-thread", "listed-fork", "settled-thread", "stopped-thread"],
       );
       assert.deepStrictEqual(
         kept.features.map((row) => row.id),
@@ -245,7 +275,7 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
       // A bot's home is a folder of that install; the worktree makes its own on first use.
       assert.deepStrictEqual(
         kept.projects.map((row) => row.project_id),
-        ["project-kept"],
+        ["project-forks", "project-kept"],
       );
       assert.deepStrictEqual(
         kept.sessions.map((row) => row.provider_session_id),
@@ -325,7 +355,7 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
       );
       assert.deepStrictEqual(
         projects.map((row) => row.project_id),
-        ["project-kept", "project-repo"],
+        ["project-forks", "project-kept", "project-repo"],
       );
     }),
   );
@@ -411,7 +441,7 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
           return Number(row?.n ?? 0);
         }),
       );
-      assert.equal(threads, 11, "the shared database is untouched");
+      assert.equal(threads, 15, "the shared database is untouched");
     }),
   );
 

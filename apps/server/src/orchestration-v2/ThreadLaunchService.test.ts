@@ -220,6 +220,7 @@ function makeHarness(options: HarnessOptions = {}) {
       assignBot: () => Effect.die("unused"),
       setManagerPlacement: () => Effect.die("unused"),
       setManagerPinned: () => Effect.die("unused"),
+      finishClone: () => Effect.die("unused"),
       delete: () => Effect.die("unused"),
       listPage: () => Effect.die("unused"),
       getById: (id) =>

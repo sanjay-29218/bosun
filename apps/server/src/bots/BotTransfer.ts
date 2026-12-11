@@ -388,11 +388,7 @@ const make = Effect.gen(function* () {
   const prepare = Effect.fn("BotTransfer.prepare")(function* (input: BotTransferInput) {
     const self = yield* here;
     const target = input.targetEnvironmentId;
-    if (!(yield* links.enabled)) {
-      return yield* refuse(
-        `Linked environments are off on ${self.label}. Turn them on in Settings → Labs.`,
-      );
-    }
+    if (links.disabled !== undefined) return yield* refuse(links.disabled);
     const bot = yield* bots
       .get(input.botId)
       .pipe(Effect.mapError((error) => refuse(error.message)));

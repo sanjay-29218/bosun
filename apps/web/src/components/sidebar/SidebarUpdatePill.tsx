@@ -19,6 +19,7 @@ import {
   getArm64IntelBuildWarningDescription,
   getDesktopUpdateActionError,
   getDesktopUpdateButtonTooltip,
+  getDesktopUpdateDisabledReason,
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateIdleTooltip,
   getDesktopUpdateInstallConfirmationMessage,
@@ -485,6 +486,11 @@ function SidebarUpdateControl({
     />
   );
 
+  const canShowIdleDesktopUpdate =
+    isElectron &&
+    state !== null &&
+    getDesktopUpdateDisabledReason(state, updatesDenial, messages) === null;
+
   let control: ReactNode = null;
   // A check started from the row keeps it until the check settles, so focus stays on it. An open
   // confirmation keeps it too, or the dialog would vanish and reopen with the next update.
@@ -494,7 +500,7 @@ function SidebarUpdateControl({
     !isActionPending &&
     !isConfirmingEverything &&
     !shouldShowRailUpdateRow({ state, hasOtherUpdates: runsEverything });
-  if ((isElectron || runsEverything || isRunningEverything) && !hiddenFromRail) {
+  if ((canShowIdleDesktopUpdate || showUpdateDetails || showCheckIcon) && !hiddenFromRail) {
     const statusIcon = (
       <DesktopUpdateStatusIcon
         key={showCheckIcon ? checkAnimationKey : iconStatus}

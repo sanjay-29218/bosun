@@ -108,7 +108,7 @@ const fakeLinks = (network: Network, environmentId: EnvironmentId) => {
       expiresAt: DateTime.makeUnsafe("2099-01-01T00:00:00Z"),
     }) as unknown as PeerLink;
   return Layer.mock(PeerLinks.PeerLinks)({
-    enabled: Effect.succeed(true),
+    disabled: undefined,
     get: (id) => Effect.sync(() => (linked().has(id) ? Option.some(link(id)) : Option.none())),
     unlink: (id) => Effect.sync(() => ({ removed: linked().delete(id), endedThere: false })),
   });

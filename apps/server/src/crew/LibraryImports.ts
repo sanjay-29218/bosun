@@ -648,7 +648,7 @@ const make = Effect.gen(function* () {
   const syncAll: Effect.Effect<void> = writing
     .withPermits(1)(
       Effect.gen(function* () {
-        if (!(yield* links.enabled)) return;
+        if (links.disabled !== undefined) return;
         yield* Ref.set(lastSyncAt, yield* Clock.currentTimeMillis);
         const sources = new Set(
           (yield* libraryItems).flatMap((entry) =>
@@ -912,7 +912,7 @@ export const unlinkFromCli = Effect.fn("LibraryImports.unlinkFromCli")(function*
   const peers = yield* PeerMcpClient.PeerMcpClient;
   const environment = yield* ServerEnvironment.ServerEnvironment;
   yield* Effect.gen(function* () {
-    if (!(yield* links.enabled)) return;
+    if (links.disabled !== undefined) return;
     const { environmentId: here, label } = yield* environment.getDescriptor;
     const forget: LibrarySyncInput = {
       importer: { environmentId: here, label },
