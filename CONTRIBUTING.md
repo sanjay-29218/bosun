@@ -1,5 +1,29 @@
 # Contributing
 
+## Reporting a Bosun bug
+
+For bugs in bots, project managers, crews or the board, search
+[Bosun issues](https://github.com/sanjay-29218/bosun/issues) and
+[open pull requests](https://github.com/sanjay-29218/bosun/pulls) first.
+If someone has reported the bug, add any new evidence there. Otherwise, use
+the **Bug report** form in Bosun.
+
+A useful first contribution is to reproduce a bug. Include the version or commit,
+your environment, the steps you took, what you expected and the actual result.
+Redact private details from screenshots and logs.
+
+**Example of a [board](./docs/user/features.md#the-board) report**
+
+> On **Work**, I searched for `invoice`, then switched to **Issues**. I expected
+> the search to stay active, but the search box cleared and all issues appeared.
+
+Bosun changes land on [`staging`](./BOSUN.md#branches) first. If the same bug
+also occurs in T3 Code itself, check the
+[upstream contribution guide](https://github.com/pingdotgg/t3code/blob/main/CONTRIBUTING.md)
+before reporting it there.
+
+## T3 Code contribution guidance
+
 T3 Code is a project built by and for the community of agentic devs pushing the absolute limits of
 modern AI tools.
 
